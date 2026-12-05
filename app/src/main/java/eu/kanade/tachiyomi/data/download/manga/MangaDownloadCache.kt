@@ -248,9 +248,14 @@ class MangaDownloadCache(
 
         val sourceDir = rootDownloadsDir.sourceDirs[manga.source]
         if (sourceDir != null) {
-            return mangaDirsFor(sourceDir, manga.title, manga.id).sumOf { it.chapterDirs.size }
+            val count = mangaDirsFor(sourceDir, manga.title, manga.id).sumOf { it.chapterDirs.size }
+            if (count > 0) return count
         }
-        return 0
+        // Fallback: the in-memory cache can miss downloads (it only re-scans the disk
+        // once an hour and relies on downloads being registered when they finish).
+        // Count straight from the manga's folder on disk so the Storage screen never
+        // shows 0 for chapters that are really there.
+        return countDownloadedChaptersOnDisk(manga)
     }
 
     /**
@@ -272,10 +277,53 @@ class MangaDownloadCache(
     fun getDownloadSize(manga: Manga): Long {
         renewCache()
 
-        return rootDownloadsDir.sourceDirs[manga.source]
+        val size = rootDownloadsDir.sourceDirs[manga.source]
             ?.let { sourceDir ->
                 mangaDirsFor(sourceDir, manga.title, manga.id).sumOf { it.dir?.size() ?: 0L }
-            } ?: 0
+            } ?: 0L
+        if (size > 0L) return size
+        // Same disk fallback as getDownloadCount: measure the real folder on disk.
+        return downloadSizeOnDisk(manga)
+    }
+
+    /**
+     * Direct on-disk lookup of a manga's download directories (scoped name, legacy
+     * title-only name, or any folder ending in " [mangaId]"). Used as a fallback when
+     * the in-memory cache reports no downloads, so the Storage screen still sees
+     * chapters that are really on disk.
+     */
+    private fun findMangaDirsOnDisk(manga: Manga): List<UniFile> {
+        val source = sourceManager.get(manga.source) ?: return emptyList()
+        val sourceDir = provider.findSourceDir(source) ?: return emptyList()
+        val scopedName = provider.getMangaDirName(manga.title, manga.id)
+        val legacyName = provider.getLegacyMangaDirName(manga.title)
+        val idSuffix = " [${manga.id}]"
+        return sourceDir.listFiles().orEmpty().filter { file ->
+            file.isDirectory && (
+                file.name == scopedName ||
+                    file.name == legacyName ||
+                    file.name?.endsWith(idSuffix) == true
+            )
+        }
+    }
+
+    /** Counts downloaded chapters (chapter folders and .cbz files) straight from disk. */
+    private fun countDownloadedChaptersOnDisk(manga: Manga): Int {
+        return findMangaDirsOnDisk(manga).sumOf { mangaDir ->
+            mangaDir.listFiles().orEmpty().count { file ->
+                when {
+                    file.name?.endsWith(MangaDownloader.TMP_DIR_SUFFIX) == true -> false
+                    file.isDirectory -> true
+                    file.isFile && file.extension == "cbz" -> true
+                    else -> false
+                }
+            }
+        }
+    }
+
+    /** Measures the real size of a manga's downloads straight from disk. */
+    private fun downloadSizeOnDisk(manga: Manga): Long {
+        return findMangaDirsOnDisk(manga).sumOf { it.size() }
     }
 
     /**
