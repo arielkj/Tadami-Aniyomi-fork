@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 267
+        versionCode = 268
 
         // v7.9.54: arreglo del capítulo descargado dos veces (7.9.53) — la marca de descarga por adelantado ahora se pone antes de lanzar la corrutina, y filtrar+encolar en la cola de descargas es atómico bajo un bloqueo
-        versionName = "0.63.50"
+        versionName = "0.63.51"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

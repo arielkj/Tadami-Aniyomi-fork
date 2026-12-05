@@ -92,7 +92,7 @@
     <string name="novel_series_cta_continue_reading">Continue reading</string>
 
     <string name="pref_behavior">Chapter behavior</string>
-    <string name="download_ahead_info">Only works if the current chapter/episode + the next one are already downloaded.</string>
+    <string name="download_ahead_info">Downloads the next unread chapters while you read, even when reading online.</string>
     <string name="non_library_settings">All read/watched entries</string>
     <string name="action_sort_last_manga_update">Last manga update</string>
     <string name="action_show_manga">Show entry</string>
@@ -1589,6 +1589,7 @@
     <string name="download_notifier_download_paused_episodes">Episode download paused</string>
     <string name="channel_new_chapters_episodes">Chapter/Episode updates</string>
     <string name="label_storage">Storage</string>
+    <string name="storage_not_in_library">Not in library</string>
     <string name="label_history">Manga</string>
     <string name="label_anime_history">Anime</string>
     <string name="label_updates">Manga</string>

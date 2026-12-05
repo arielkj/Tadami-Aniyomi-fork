@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -20,7 +21,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.util.isTabletUi
 import tachiyomi.domain.category.model.Category
+import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import kotlin.random.Random
 
@@ -105,6 +108,28 @@ fun StorageScreenContent(
                                     Spacer(Modifier.height(MaterialTheme.padding.medium))
                                 },
                             )
+                            // Extra section: downloads that are not in the library.
+                            if (state.extraItems.isNotEmpty()) {
+                                item {
+                                    Spacer(Modifier.height(MaterialTheme.padding.medium))
+                                    Text(
+                                        text = stringResource(AYMR.strings.storage_not_in_library),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.padding.small))
+                                }
+                                items(
+                                    state.extraItems.size,
+                                    itemContent = { index ->
+                                        StorageItem(
+                                            item = state.extraItems[index],
+                                            isManga = isManga,
+                                            onDelete = onDelete,
+                                        )
+                                        Spacer(Modifier.height(MaterialTheme.padding.medium))
+                                    },
+                                )
+                            }
                         },
                     )
                 },

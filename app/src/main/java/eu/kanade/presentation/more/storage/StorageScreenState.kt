@@ -12,5 +12,7 @@ sealed class StorageScreenState {
         val selectedCategory: Category,
         val items: List<StorageItem>,
         val categories: List<Category>,
+        /** Downloads that are not in the library (own section, only Manga uses it). */
+        val extraItems: List<StorageItem> = emptyList(),
     ) : StorageScreenState()
 }

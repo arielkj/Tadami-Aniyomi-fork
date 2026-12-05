@@ -342,6 +342,7 @@
     <string name="download_notifier_download_paused_episodes">Descarga del episodio en pausa</string>
     <string name="channel_new_chapters_episodes">Nuevos episodios y capítulos</string>
     <string name="label_storage">Almacenamiento</string>
+    <string name="storage_not_in_library">No en biblioteca</string>
     <string name="label_history">Manga</string>
     <string name="label_anime_history">Anime</string>
     <string name="label_updates">Manga</string>
@@ -402,7 +403,7 @@
     <string name="manga">Manga</string>
     <string name="pref_behavior">Comportamiento del capítulo</string>
     <string name="action_add_repo_message">Añade más repositorios a %s; la dirección URL debería de terminar en \"index.min.json\".</string>
-    <string name="download_ahead_info">Solo funciona si el capítulo/episodio actual y el siguiente ya están descargados.</string>
+    <string name="download_ahead_info">Descarga los siguientes capítulos sin leer mientras lees, aunque leas online.</string>
     <string name="non_library_settings">Todas las entradas leídas/miradas</string>
     <string name="action_sort_last_manga_update">Última actualización del manga</string>
     <string name="action_show_manga">Mostrar manga</string>

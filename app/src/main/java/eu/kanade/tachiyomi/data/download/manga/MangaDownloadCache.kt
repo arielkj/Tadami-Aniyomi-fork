@@ -327,6 +327,37 @@ class MangaDownloadCache(
     }
 
     /**
+     * A manga folder on disk that holds downloads. [mangaId] is parsed from the
+     * scoped "Title [id]" folder name; null for legacy title-only folders.
+     */
+    data class DownloadedMangaEntry(
+        val sourceId: Long,
+        val mangaId: Long?,
+        val dirName: String,
+    )
+
+    /**
+     * Lists every manga that has downloads on disk (chapter folders or .cbz
+     * files), including manga that are NOT in the library. Used by the Storage
+     * screen to show downloaded manga the library list would hide.
+     */
+    fun getDownloadedManga(): List<DownloadedMangaEntry> {
+        renewCache()
+
+        return rootDownloadsDir.sourceDirs.flatMap { (sourceId, sourceDir) ->
+            sourceDir.mangaDirs
+                .filter { (_, mangaDir) -> mangaDir.chapterDirs.isNotEmpty() }
+                .map { (dirName, _) ->
+                    val mangaId = dirName
+                        .substringAfterLast(" [", "")
+                        .substringBefore("]", "")
+                        .toLongOrNull()
+                    DownloadedMangaEntry(sourceId, mangaId, dirName)
+                }
+        }
+    }
+
+    /**
      * Adds a chapter that has just been download to this cache.
      *
      * @param chapterDirName the downloaded chapter's directory name.
