@@ -97,18 +97,10 @@ fun StorageScreenContent(
                                     Info()
                                 }
                             }
-                            items(
-                                state.items.size,
-                                itemContent = { index ->
-                                    StorageItem(
-                                        item = state.items[index],
-                                        isManga = isManga,
-                                        onDelete = onDelete,
-                                    )
-                                    Spacer(Modifier.height(MaterialTheme.padding.medium))
-                                },
-                            )
-                            // Extra section: downloads that are not in the library.
+                            // Extra section FIRST: downloads that are not in the
+                            // library. It used to sit at the very bottom, under a
+                            // long library list, and took minutes of scrolling to
+                            // reach. Now it is right at the top.
                             if (state.extraItems.isNotEmpty()) {
                                 item {
                                     Spacer(Modifier.height(MaterialTheme.padding.medium))
@@ -130,6 +122,17 @@ fun StorageScreenContent(
                                     },
                                 )
                             }
+                            items(
+                                state.items.size,
+                                itemContent = { index ->
+                                    StorageItem(
+                                        item = state.items[index],
+                                        isManga = isManga,
+                                        onDelete = onDelete,
+                                    )
+                                    Spacer(Modifier.height(MaterialTheme.padding.medium))
+                                },
+                            )
                         },
                     )
                 },
