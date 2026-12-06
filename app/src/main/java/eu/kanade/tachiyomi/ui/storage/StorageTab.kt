@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.storage.anime.animeStorageTab
 import eu.kanade.tachiyomi.ui.storage.manga.mangaStorageTab
 import eu.kanade.tachiyomi.ui.storage.novel.novelStorageTab
+import eu.kanade.tachiyomi.ui.storage.probando.probandoStorageTab
 import kotlinx.collections.immutable.toPersistentList
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -44,6 +45,7 @@ data object StorageTab : Tab {
                     StorageContentTab.ANIME -> animeStorageTab()
                     StorageContentTab.MANGA -> mangaStorageTab()
                     StorageContentTab.NOVEL -> novelStorageTab()
+                    StorageContentTab.PROBANDO -> probandoStorageTab()
                 }
             }
             .toPersistentList()
@@ -65,6 +67,7 @@ internal enum class StorageContentTab {
     ANIME,
     MANGA,
     NOVEL,
+    PROBANDO,
 }
 
 internal fun storageContentTabs(): List<StorageContentTab> {
@@ -72,5 +75,6 @@ internal fun storageContentTabs(): List<StorageContentTab> {
         StorageContentTab.ANIME,
         StorageContentTab.MANGA,
         StorageContentTab.NOVEL,
+        StorageContentTab.PROBANDO,
     )
 }

@@ -31,12 +31,6 @@ abstract class CommonStorageScreenModel<T>(
     private val getTitle: T.() -> String,
     private val getThumbnail: T.() -> String?,
     private val libraryPreferences: LibraryPreferences = Injekt.get(),
-    /**
-     * Builds the extra section (downloads not in the library). Receives the ids
-     * already shown in the main list so they are not repeated. Null = no extra
-     * section (Anime/Novel). Only Manga provides it.
-     */
-    private val extraItemsProvider: (suspend (existingIds: Set<Long>) -> List<StorageItem>)? = null,
 ) : StateScreenModel<StorageScreenState>(StorageScreenState.Loading) {
 
     private val selectedCategory = MutableStateFlow(AllCategory)
@@ -96,22 +90,6 @@ abstract class CommonStorageScreenModel<T>(
                             when (state) {
                                 is StorageScreenState.Success -> state.copy(
                                     items = (state.items + item).sortedByDescending { it.size },
-                                )
-
-                                else -> state
-                            }
-                        }
-                    }
-
-                    // Extra section: downloads that are not in the library. Only
-                    // runs when a provider is set (Manga); Anime/Novel skip it.
-                    if (extraItemsProvider != null) {
-                        val existingIds = distinctLibraries.map { it.getId() }.toSet()
-                        val extra = extraItemsProvider(existingIds)
-                        mutableState.update { state ->
-                            when (state) {
-                                is StorageScreenState.Success -> state.copy(
-                                    extraItems = extra.sortedByDescending { it.size },
                                 )
 
                                 else -> state

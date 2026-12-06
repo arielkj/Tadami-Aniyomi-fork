@@ -222,6 +222,7 @@
     <string name="label_anime_library">Anime</string>
     <string name="label_anime">Anime</string>
     <string name="label_manga">Manga</string>
+    <string name="label_probando">Probando</string>
     <string name="label_recent_anime_updates">Actualizaciones del anime</string>
     <string name="label_manga_sources">Fuentes de Manga</string>
     <string name="label_anime_sources">Fuentes de Anime</string>
@@ -342,7 +343,6 @@
     <string name="download_notifier_download_paused_episodes">Descarga del episodio en pausa</string>
     <string name="channel_new_chapters_episodes">Nuevos episodios y capítulos</string>
     <string name="label_storage">Almacenamiento</string>
-    <string name="storage_not_in_library">No en biblioteca</string>
     <string name="label_history">Manga</string>
     <string name="label_anime_history">Anime</string>
     <string name="label_updates">Manga</string>

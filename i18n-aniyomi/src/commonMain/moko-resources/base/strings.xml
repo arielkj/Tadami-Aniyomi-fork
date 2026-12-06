@@ -558,6 +558,7 @@
     <string name="label_titles">Titles</string>
     <string name="label_anime">Anime</string>
     <string name="label_manga">Manga</string>
+    <string name="label_probando">Probando</string>
     <string name="label_novel">Novel</string>
     <string name="label_novel_library">Novel library</string>
     <string name="novel_library_import_epub">Import book</string>
@@ -1589,7 +1590,6 @@
     <string name="download_notifier_download_paused_episodes">Episode download paused</string>
     <string name="channel_new_chapters_episodes">Chapter/Episode updates</string>
     <string name="label_storage">Storage</string>
-    <string name="storage_not_in_library">Not in library</string>
     <string name="label_history">Manga</string>
     <string name="label_anime_history">Anime</string>
     <string name="label_updates">Manga</string>
