@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 270
+        versionCode = 271
 
-        // v7.9.54: arreglo del capítulo descargado dos veces (7.9.53) — la marca de descarga por adelantado ahora se pone antes de lanzar la corrutina, y filtrar+encolar en la cola de descargas es atómico bajo un bloqueo
-        versionName = "0.63.53"
+        // v7.9.59: límite de memoria en el lector webtoon — los tiles de las tiras altas se capan a 2048px; sin el cap un tile llegaba a ~50 MB y varias páginas vivas llenaban el heap de 512 MB y crasheaban a mitad de capítulo (OOM 23 Dic 2026)
+        versionName = "0.63.54"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

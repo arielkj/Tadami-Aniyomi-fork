@@ -327,7 +327,14 @@ open class ReaderPageImageView @JvmOverloads constructor(
         } else {
             PagerSubsamplingImageView(context)
         }.apply {
-            setMaxTileSize(ImageUtil.hardwareBitmapThreshold)
+            // Webtoon strips can be ~19000px tall; with the hardware threshold
+            // (16384 on high-end phones) a single tile bitmap reaches ~50 MB and
+            // several live pages fill the 512 MB heap and OOM mid-chapter
+            // (23 Dec 2026; with this cap the reader heap stayed at 36-88 MB).
+            // Pager pages are single images and keep the hardware threshold.
+            setMaxTileSize(
+                if (isWebtoon) WEBTOON_MAX_TILE_SIZE else ImageUtil.hardwareBitmapThreshold,
+            )
             setDoubleTapZoomStyle(SubsamplingScaleImageView.ZOOM_FOCUS_CENTER)
             setPanLimit(SubsamplingScaleImageView.PAN_LIMIT_INSIDE)
             setMinimumTileDpi(180)
@@ -595,6 +602,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
 }
 
 private const val MAX_ZOOM_SCALE = 5F
+
+/** Memory cap for webtoon tile bitmaps; see prepareNonAnimatedImageView. */
+private const val WEBTOON_MAX_TILE_SIZE = 2048
 
 /**
  * Result of a holder's page-image preprocessing (dual-page split / rotate-to-fit).
