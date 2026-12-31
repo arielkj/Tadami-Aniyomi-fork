@@ -220,12 +220,22 @@ abstract class AnimeSearchScreenModel(
                         if (isActive) {
                             updateItem(source, AnimeSearchItemResult.Error(e))
                         }
-                    } catch (e: OutOfMemoryError) {
-                        // OOM — это Error, не Exception: без этого catch «тяжёлый» источник
-                        // (напр. Hitomi с in-memory индексом всех галерей) убивает весь процесс.
-                        // Буферы источника становятся мусором здесь, поиск продолжается без него.
+                    } catch (e: Error) {
+                        // Error, no Exception: OOM de un fuente «pesado» (p. ej. Hitomi con
+                        // índice en memoria) y errores de enlace de extensiones compiladas
+                        // contra una API más nueva (NoSuchMethodError) escapaban de aquí y
+                        // tumbaban la app entera en la búsqueda global. Se contiene por
+                        // fuente y el mensaje nombra la causante.
                         if (isActive) {
-                            updateItem(source, AnimeSearchItemResult.Error(e))
+                            updateItem(
+                                source,
+                                AnimeSearchItemResult.Error(
+                                    IllegalStateException(
+                                        "${source.name} (${e.javaClass.simpleName}): ${e.message}",
+                                        e,
+                                    ),
+                                ),
+                            )
                         }
                     }
                 }
