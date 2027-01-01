@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 276
+        versionCode = 277
 
-        // v7.9.64: con el modo Flotante activo, los iconos superiores y la barra de categorías llevan la misma paleta que la cápsula (negro, borde #34343A, gris #9C9CA4, píldora #F5F5F7); solo colores, el diseño no cambia
-        versionName = "0.63.59"
+        // v7.9.65: botón «Traducir sinopsis» en la ficha de próximos animes — AniList trae la sinopsis en inglés; se traduce al idioma de la app con el traductor que la app ya usa en las fichas, sin clave, y se puede volver al original
+        versionName = "0.63.60"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

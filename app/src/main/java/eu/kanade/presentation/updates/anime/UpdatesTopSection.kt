@@ -71,7 +71,12 @@ import eu.kanade.tachiyomi.data.upcoming.AiringAnimeItem
 import eu.kanade.tachiyomi.ui.updates.DayEntry
 import eu.kanade.tachiyomi.ui.updates.UpdatesTopSectionScreenModel
 import eu.kanade.tachiyomi.ui.updates.displayDate
+import eu.kanade.presentation.entries.translation.resolveCurrentGoogleTranslationTargetLanguage
+import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.ui.reader.novel.translation.GoogleTranslationService
 import eu.kanade.tachiyomi.util.system.toast
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.coroutines.launch
 import mihon.feature.upcoming.components.calendar.Calendar
@@ -882,6 +887,16 @@ fun AnimeDetailDialog(
         .toLocalDate()
     val daysUntil = java.time.temporal.ChronoUnit.DAYS
         .between(LocalDate.now(), premiereDate)
+    // v7.9.65: botón para traducir la sinopsis (AniList la trae en inglés)
+    // con el traductor que la app ya usa en las fichas, sin clave.
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var translatedDescription by remember(item.anilistId) {
+        mutableStateOf<String?>(null)
+    }
+    var showTranslated by remember(item.anilistId) { mutableStateOf(false) }
+    var translating by remember(item.anilistId) { mutableStateOf(false) }
+    val translateFailedMsg = stringResource(AYMR.strings.aurora_translate_failed)
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -986,11 +1001,61 @@ fun AnimeDetailDialog(
                 if (!item.description.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = item.description,
+                        text = if (showTranslated) {
+                            translatedDescription ?: item.description
+                        } else {
+                            item.description
+                        },
                         color = colors.textPrimary,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                     )
+                    TextButton(
+                        onClick = {
+                            when {
+                                showTranslated -> showTranslated = false
+                                translatedDescription != null -> showTranslated = true
+                                else -> {
+                                    translating = true
+                                    scope.launch {
+                                        val service = GoogleTranslationService(
+                                            client = Injekt.get<NetworkHelper>().client,
+                                        )
+                                        val translated = try {
+                                            service.translateSingle(
+                                                text = item.description,
+                                                sourceLanguage = "auto",
+                                                targetLanguage =
+                                                    resolveCurrentGoogleTranslationTargetLanguage(),
+                                            )
+                                        } catch (_: Exception) {
+                                            null
+                                        }
+                                        translating = false
+                                        if (!translated.isNullOrBlank()) {
+                                            translatedDescription = translated
+                                            showTranslated = true
+                                        } else {
+                                            context.toast(translateFailedMsg)
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        enabled = !translating,
+                    ) {
+                        Text(
+                            text = when {
+                                translating ->
+                                    stringResource(AYMR.strings.aurora_translating)
+                                showTranslated ->
+                                    stringResource(AYMR.strings.aurora_show_original)
+                                else ->
+                                    stringResource(AYMR.strings.aurora_translate_synopsis)
+                            },
+                            color = colors.accent,
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(

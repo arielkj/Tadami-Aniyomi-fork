@@ -2081,6 +2081,10 @@
     <string name="aurora_season_all">All</string>
     <string name="aurora_season_current">This season</string>
     <string name="aurora_season_next">Next season</string>
+    <string name="aurora_translate_synopsis">Translate synopsis</string>
+    <string name="aurora_show_original">Show original</string>
+    <string name="aurora_translating">Translating…</string>
+    <string name="aurora_translate_failed">Could not translate the synopsis</string>
     <string name="aurora_retry">Retry</string>
     <string name="aurora_no_upcoming_tmdb">No upcoming releases</string>
     <string name="aurora_episode_short">Ep. %d</string>
