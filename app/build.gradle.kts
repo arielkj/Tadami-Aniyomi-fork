@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 281
+        versionCode = 282
 
-        // v7.9.69: el candado del Historial privado es un círculo como el botón de Historial de la barra de navegación
-        versionName = "0.63.64"
+        // v7.9.70: fluidez — el modo Flotante se lee una sola vez en la raíz y se reparte; iconos y pestañas ya no leen el ajuste por su cuenta en cada redibujo
+        versionName = "0.63.65"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

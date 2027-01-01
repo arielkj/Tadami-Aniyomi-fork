@@ -72,7 +72,9 @@ import eu.kanade.domain.source.manga.interactor.GetMangaIncognitoState
 import eu.kanade.domain.source.novel.interactor.GetNovelIncognitoState
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.UserProfilePreferences
+import eu.kanade.domain.ui.model.BottomNavAppearance
 import eu.kanade.domain.ui.model.RefreshRateMode
+import eu.kanade.presentation.theme.FloatingNavPaletteState
 import eu.kanade.presentation.components.AppStateBanners
 import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
 import eu.kanade.presentation.components.IncognitoModeBannerBackgroundColor
@@ -246,6 +248,16 @@ class MainActivity : BaseActivity() {
                 LaunchedEffect(refreshRateMode) { requestRefreshRateMode(refreshRateMode) }
                 val theme by uiPreferences.appTheme().collectAsStateWithLifecycle()
                 val isAurora = theme.isAuroraStyle
+                // v7.9.70: publicar el modo Flotante una sola vez para
+                // que iconos y pestañas no lean el ajuste por su cuenta.
+                val bottomNavAppearancePref =
+                    remember { uiPreferences.bottomNavAppearance() }
+                val bottomNavAppearance by
+                    bottomNavAppearancePref.collectAsStateWithLifecycle()
+                LaunchedEffect(bottomNavAppearance) {
+                    FloatingNavPaletteState.active.value =
+                        bottomNavAppearance == BottomNavAppearance.Floating
+                }
 
                 Navigator(
                     screen = HomeScreen,

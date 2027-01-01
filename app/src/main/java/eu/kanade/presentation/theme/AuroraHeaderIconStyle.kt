@@ -11,12 +11,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import dev.chrisbanes.haze.HazeState
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.BottomNavAppearance
 import eu.kanade.domain.ui.model.EInkProfile
+import kotlinx.coroutines.flow.MutableStateFlow
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -120,9 +122,25 @@ object FloatingNavPalette {
 }
 
 /** True cuando el usuario tiene activo el modo de navegación Flotante. */
+/**
+ * v7.9.70: el modo Flotante se lee UNA sola vez en la raíz (MainActivity
+ * lo publica en [FloatingNavPaletteState]) y todos los iconos/pestañas
+ * leen ese valor ya calculado. Antes cada uno leía el ajuste por su
+ * cuenta creando una lectura nueva en cada redibujo, y eso se notaba en
+ * la fluidez general.
+ */
+object FloatingNavPaletteState {
+    val active = MutableStateFlow<Boolean?>(null)
+}
+
 @Composable
 fun rememberFloatingNavPaletteActive(): Boolean {
+    val published by FloatingNavPaletteState.active.collectAsState()
+    published?.let { return it }
+    // Respaldo mientras la raíz aún no publica: preferencia recordada,
+    // una sola suscripción estable.
     val uiPreferences: UiPreferences = remember { Injekt.get() }
-    val appearance by uiPreferences.bottomNavAppearance().collectAsState()
+    val preference = remember(uiPreferences) { uiPreferences.bottomNavAppearance() }
+    val appearance by preference.collectAsState()
     return appearance == BottomNavAppearance.Floating
 }
