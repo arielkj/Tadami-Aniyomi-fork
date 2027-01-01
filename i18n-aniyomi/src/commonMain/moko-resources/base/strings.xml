@@ -1356,6 +1356,8 @@
     <string name="pref_bottom_nav_appearance">Bottom navigation appearance</string>
     <string name="pref_bottom_nav_classic">Classic</string>
     <string name="pref_bottom_nav_aurora">Aurora</string>
+    <string name="pref_bottom_nav_floating">Floating</string>
+    <string name="label_updates_short">Updates</string>
     <string name="pref_episode_list_density">Episode list density</string>
     <string name="pref_episode_list_density_summary">Choose how much space each episode takes in the episode list</string>
     <string name="pref_episode_list_density_comfortable">Comfortable</string>

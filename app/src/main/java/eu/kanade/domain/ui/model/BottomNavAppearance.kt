@@ -12,4 +12,7 @@ enum class BottomNavAppearance(
     Aurora(
         titleRes = AYMR.strings.pref_bottom_nav_aurora,
     ),
+    Floating(
+        titleRes = AYMR.strings.pref_bottom_nav_floating,
+    ),
 }

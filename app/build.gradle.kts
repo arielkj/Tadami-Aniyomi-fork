@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 272
+        versionCode = 273
 
-        // v7.9.60: la búsqueda global (manga y anime) contiene también los Error por fuente — una extensión compilada contra una API más nueva (NoSuchMethodError, p. ej. SManga.Rating) ya no tumba la app entera; su fila muestra el error nombrando la fuente causante
-        versionName = "0.63.55"
+        // v7.9.61: nuevo modo de barra «Flotante» — cápsula flotante minimalista 270x56 con píldora activa deslizante y botón de Historial separado, según spec del usuario; tercer modo junto a Clásica/Aurora, mismas pestañas y navegación
+        versionName = "0.63.56"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

@@ -7,7 +7,9 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -28,11 +30,15 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -42,6 +48,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -64,6 +71,7 @@ import androidx.compose.material3.NavigationRailItemColors
 import androidx.compose.material3.NavigationRailDefaults
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -72,6 +80,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -80,6 +89,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
@@ -104,10 +114,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -245,6 +258,7 @@ object HomeScreen : Screen() {
         val isAuroraTheme = theme.isAuroraStyle
         val useNavigationRail = isTabletUi()
         val useAuroraBottomNav = bottomNavAppearance == BottomNavAppearance.Aurora
+        val useFloatingBottomNav = bottomNavAppearance == BottomNavAppearance.Floating
 
         val navigator = LocalNavigator.currentOrThrow
         val bottomNavVisibilityController = remember { BottomNavVisibilityController() }
@@ -396,9 +410,17 @@ object HomeScreen : Screen() {
                                     val bottomNavVisible by produceState(initialValue = true) {
                                         showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
                                     }
+                                    // En Flotante, Historial/Actualizaciones/Explorar son
+                                    // destinos primarios de la cápsula aunque el NavStyle
+                                    // los mueva a Más en los otros modos: la barra solo
+                                    // se oculta en la propia pantalla de Más.
                                     val showBottomNav = bottomNavVisible &&
                                         bottomNavVisibilityController.isVisible &&
-                                        tabNavigator.current != currentMoreTab
+                                        if (useFloatingBottomNav) {
+                                            tabNavigator.current::class != MoreTab::class
+                                        } else {
+                                            tabNavigator.current != currentMoreTab
+                                        }
                                     LaunchedEffect(showBottomNav) {
                                         coachMarkState.isBottomBarVisible = showBottomNav
                                     }
@@ -600,7 +622,21 @@ object HomeScreen : Screen() {
                                         decoratedNavModifierBase
                                     }
 
-                                    if (isEInkMode) {
+                                    if (useFloatingBottomNav) {
+                                        if (isEInkMode) {
+                                            if (showBottomNav) {
+                                                FloatingBottomNav(librarySectionState)
+                                            }
+                                        } else {
+                                            AnimatedVisibility(
+                                                visible = showBottomNav,
+                                                enter = expandVertically(expandFrom = Alignment.Bottom),
+                                                exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
+                                            ) {
+                                                FloatingBottomNav(librarySectionState)
+                                            }
+                                        }
+                                    } else if (isEInkMode) {
                                         if (showBottomNav) {
                                             NavigationBar(
                                                 containerColor = navContainerColor,
@@ -1865,6 +1901,412 @@ object HomeScreen : Screen() {
             alwaysShowLabel = true,
             colors = colors,
         )
+    }
+
+    /**
+     * Modo Flotante (v7.9.61): cápsula flotante minimalista de 270x56 dp con
+     * píldora activa deslizante y botón de Historial separado a la derecha,
+     * según la spec del usuario. Reutiliza las mismas pestañas, secciones,
+     * badges y navegación que Aurora/Clásica; solo cambia la cáscara visual.
+     * El contenedor es transparente: el contenido pasa nítido por detrás y
+     * el alto del contenedor (90 dp con gestos) es el padding inferior de
+     * scroll que reciben las pantallas vía LocalHostScaffoldContentPadding.
+     */
+    private data class FloatingNavItem(
+        val pillLabel: String,
+        val fullName: String,
+        val selected: Boolean,
+        val coachTab: eu.kanade.presentation.util.Tab?,
+        val onClick: () -> Unit,
+        val icon: @Composable (size: Dp, tint: Color) -> Unit,
+    )
+
+    @Composable
+    private fun FloatingBottomNav(librarySectionState: LibrarySectionBarState) {
+        val tabNavigator = LocalTabNavigator.current
+        val navigator = LocalNavigator.currentOrThrow
+        val scope = rememberCoroutineScope()
+        val context = LocalContext.current
+        val density = LocalDensity.current
+        // Respeta «reducir animaciones» del sistema (escala 0 = sin animación).
+        val motionFactor = if (context.animatorDurationScale == 0f) 0 else 1
+        val pillMs = 250 * motionFactor
+        val fadeMs = 150 * motionFactor
+        val pressMs = 100 * motionFactor
+
+        val ink = Color(0xFF0C0C0E)
+        val gray = Color(0xFF9C9CA4)
+        val pillColor = Color(0xFFF5F5F7)
+        val borderColor = Color(0xFF34343A)
+
+        @Composable
+        fun tabItem(
+            tab: eu.kanade.presentation.util.Tab,
+            pillLabel: String,
+        ): FloatingNavItem {
+            val selected = tabNavigator.current::class == tab::class
+            return FloatingNavItem(
+                pillLabel = pillLabel,
+                fullName = tab.options.title,
+                selected = selected,
+                coachTab = tab,
+                onClick = {
+                    if (!selected) {
+                        tabNavigator.current = tab
+                    } else {
+                        scope.launch { tab.onReselect(navigator) }
+                    }
+                },
+                icon = { size, tint ->
+                    CompositionLocalProvider(LocalContentColor provides tint) {
+                        NavigationIconItem(
+                            tab = tab,
+                            selected = selected,
+                            modifier = Modifier.size(size),
+                        )
+                    }
+                },
+            )
+        }
+
+        @Composable
+        fun sectionItem(section: AnimeLibraryTab.Section): FloatingNavItem {
+            val selected = librarySectionState.isLibraryTab &&
+                librarySectionState.currentSection == section
+            val title = librarySectionTitle(section)
+            return FloatingNavItem(
+                pillLabel = title,
+                fullName = title,
+                selected = selected,
+                coachTab = if (section == AnimeLibraryTab.Section.Anime) {
+                    AnimeLibraryTab
+                } else {
+                    null
+                },
+                onClick = { librarySectionState.selectSection(section) },
+                icon = { size, tint ->
+                    Icon(
+                        imageVector = librarySectionIcon(section, selected),
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(size),
+                    )
+                },
+            )
+        }
+
+        val items = mutableListOf<FloatingNavItem>()
+        items += tabItem(UpdatesTab, stringResource(AYMR.strings.label_updates_short))
+        items += tabItem(BrowseTab, BrowseTab.options.title)
+        if (librarySectionState.showAnimeSection) {
+            items += sectionItem(AnimeLibraryTab.Section.Anime)
+        }
+        if (librarySectionState.showMangaSection) {
+            items += sectionItem(AnimeLibraryTab.Section.Manga)
+        }
+
+        val historialSelected = tabNavigator.current::class == HistoriesTab::class
+        val historialTitle = HistoriesTab.options.title
+        val activeIndex = items.indexOfFirst { it.selected }
+
+        // Último ítem activo de la cápsula: la píldora se funde en su sitio
+        // cuando se abre Historial (la cápsula queda con iconos inactivos).
+        var lastActiveIndex by remember { mutableStateOf(activeIndex.coerceAtLeast(0)) }
+        LaunchedEffect(activeIndex) {
+            if (activeIndex >= 0) lastActiveIndex = activeIndex
+        }
+        val pillIndex = if (activeIndex >= 0) {
+            activeIndex
+        } else {
+            lastActiveIndex.coerceIn(0, items.lastIndex)
+        }
+
+        val labelStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        val textMeasurer = rememberTextMeasurer()
+        val pillWidths = items.map { item ->
+            val textWidth = with(density) {
+                textMeasurer.measure(item.pillLabel, labelStyle).size.width.toDp()
+            }
+            maxOf(96.dp, 48.dp + textWidth)
+        }
+
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val capsuleWidth = minOf(270.dp, maxWidth - 32.dp - 8.dp - 56.dp)
+                .coerceAtLeast(200.dp)
+            val innerWidth = capsuleWidth - 12.dp
+            val navInsetBottom = with(density) {
+                WindowInsets.navigationBars.getBottom(density).toDp()
+            }
+            // 22 dp del borde físico con gestos; 8 dp sobre la barra de 3 botones.
+            val bottomPad = maxOf(22.dp, navInsetBottom + 8.dp)
+
+            // Geometría objetivo de cada hueco y de la píldora.
+            val slotWidths: List<Dp> = if (activeIndex >= 0) {
+                val rest = (innerWidth - pillWidths[activeIndex]) /
+                    (items.size - 1).coerceAtLeast(1)
+                items.indices.map { if (it == activeIndex) pillWidths[it] else rest }
+            } else {
+                val each = innerWidth / items.size
+                items.indices.map { each }
+            }
+            val slotXs = slotWidths.runningFold(0.dp) { acc, w -> acc + w }.dropLast(1)
+
+            val pillX by animateDpAsState(
+                targetValue = slotXs[pillIndex],
+                animationSpec = tween(pillMs, easing = FastOutSlowInEasing),
+                label = "floatingPillX",
+            )
+            val pillW by animateDpAsState(
+                targetValue = pillWidths[pillIndex],
+                animationSpec = tween(pillMs, easing = FastOutSlowInEasing),
+                label = "floatingPillW",
+            )
+            val pillAlpha by animateFloatAsState(
+                targetValue = if (activeIndex >= 0) 1f else 0f,
+                animationSpec = tween(fadeMs),
+                label = "floatingPillAlpha",
+            )
+            // Fundido del texto al cambiar de sección.
+            val labelAlpha = remember { Animatable(1f) }
+            LaunchedEffect(activeIndex) {
+                if (activeIndex >= 0) {
+                    labelAlpha.snapTo(0f)
+                    labelAlpha.animateTo(1f, tween(fadeMs))
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(bottomPad + 62.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = bottomPad),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // Cápsula
+                    Box(
+                        modifier = Modifier
+                            .width(capsuleWidth)
+                            .height(56.dp)
+                            .shadow(
+                                elevation = 8.dp,
+                                shape = RoundedCornerShape(28.dp),
+                                ambientColor = Color.Black.copy(alpha = 0.25f),
+                                spotColor = Color.Black.copy(alpha = 0.25f),
+                            )
+                            .background(Color.Black, RoundedCornerShape(28.dp))
+                            .border(1.dp, borderColor, RoundedCornerShape(28.dp))
+                            .padding(horizontal = 6.dp),
+                    ) {
+                        // Píldora activa deslizante
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .offset(x = pillX)
+                                .width(pillW)
+                                .height(40.dp)
+                                .alpha(pillAlpha)
+                                .background(pillColor, RoundedCornerShape(20.dp)),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .padding(start = 12.dp)
+                                    .alpha(labelAlpha.value),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                items[pillIndex].icon(18.dp, ink)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = items[pillIndex].pillLabel,
+                                    style = labelStyle,
+                                    color = ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        // Huecos táctiles
+                        items.forEachIndexed { index, item ->
+                            key(index) {
+                                FloatingCapsuleSlot(
+                                    item = item,
+                                    targetX = slotXs[index],
+                                    targetWidth = slotWidths[index],
+                                    gray = gray,
+                                    pillMs = pillMs,
+                                    fadeMs = fadeMs,
+                                    pressMs = pressMs,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    // Botón de Historial
+                    FloatingHistorialButton(
+                        selected = historialSelected,
+                        title = historialTitle,
+                        ink = ink,
+                        gray = gray,
+                        pillColor = pillColor,
+                        borderColor = borderColor,
+                        pressMs = pressMs,
+                        fadeMs = fadeMs,
+                        onClick = {
+                            if (!historialSelected) {
+                                tabNavigator.current = HistoriesTab
+                            } else {
+                                scope.launch { HistoriesTab.onReselect(navigator) }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun FloatingCapsuleSlot(
+        item: FloatingNavItem,
+        targetX: Dp,
+        targetWidth: Dp,
+        gray: Color,
+        pillMs: Int,
+        fadeMs: Int,
+        pressMs: Int,
+    ) {
+        val appHaptics = LocalAppHaptics.current
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val pressScale by animateFloatAsState(
+            targetValue = if (isPressed) 0.95f else 1f,
+            animationSpec = tween(pressMs),
+            label = "floatingPressScale",
+        )
+        val x by animateDpAsState(
+            targetValue = targetX,
+            animationSpec = tween(pillMs, easing = FastOutSlowInEasing),
+            label = "floatingSlotX",
+        )
+        val w by animateDpAsState(
+            targetValue = targetWidth,
+            animationSpec = tween(pillMs, easing = FastOutSlowInEasing),
+            label = "floatingSlotW",
+        )
+        val iconAlpha by animateFloatAsState(
+            targetValue = if (item.selected) 0f else 1f,
+            animationSpec = tween(fadeMs),
+            label = "floatingSlotIconAlpha",
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = x)
+                .width(w)
+                .fillMaxHeight()
+                .then(
+                    if (item.coachTab != null) {
+                        Modifier.coachAnchorForTab(item.coachTab)
+                    } else {
+                        Modifier
+                    },
+                )
+                .clip(RoundedCornerShape(24.dp))
+                .selectable(
+                    selected = item.selected,
+                    role = Role.Tab,
+                    interactionSource = interactionSource,
+                    indication = ripple(color = gray.copy(alpha = 0.35f)),
+                    onClick = {
+                        appHaptics.tap()
+                        item.onClick()
+                    },
+                )
+                .semantics(mergeDescendants = true) {
+                    contentDescription = item.fullName
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .scale(pressScale)
+                    .alpha(iconAlpha),
+            ) {
+                item.icon(22.dp, gray)
+            }
+        }
+    }
+
+    @Composable
+    private fun FloatingHistorialButton(
+        selected: Boolean,
+        title: String,
+        ink: Color,
+        gray: Color,
+        pillColor: Color,
+        borderColor: Color,
+        pressMs: Int,
+        fadeMs: Int,
+        onClick: () -> Unit,
+    ) {
+        val appHaptics = LocalAppHaptics.current
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val pressScale by animateFloatAsState(
+            targetValue = if (isPressed) 0.95f else 1f,
+            animationSpec = tween(pressMs),
+            label = "floatingHistorialPressScale",
+        )
+        val bg by animateColorAsState(
+            targetValue = if (selected) pillColor else Color.Black,
+            animationSpec = tween(fadeMs),
+            label = "floatingHistorialBg",
+        )
+        val tint by animateColorAsState(
+            targetValue = if (selected) ink else gray,
+            animationSpec = tween(fadeMs),
+            label = "floatingHistorialTint",
+        )
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = CircleShape,
+                    ambientColor = Color.Black.copy(alpha = 0.25f),
+                    spotColor = Color.Black.copy(alpha = 0.25f),
+                )
+                .background(bg, CircleShape)
+                .border(1.dp, borderColor, CircleShape)
+                .clip(CircleShape)
+                .coachAnchorForTab(HistoriesTab)
+                .selectable(
+                    selected = selected,
+                    role = Role.Tab,
+                    interactionSource = interactionSource,
+                    indication = ripple(color = gray.copy(alpha = 0.35f)),
+                    onClick = {
+                        appHaptics.tap()
+                        onClick()
+                    },
+                )
+                .semantics(mergeDescendants = true) {
+                    contentDescription = title
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(modifier = Modifier.scale(pressScale)) {
+                CompositionLocalProvider(LocalContentColor provides tint) {
+                    NavigationIconItem(
+                        tab = HistoriesTab,
+                        selected = selected,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+            }
+        }
     }
 
     @Composable

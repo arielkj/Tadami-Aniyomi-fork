@@ -2781,6 +2781,8 @@
     <string name="novel_reader_gemini_generation_deepseek_creative_advantage">Máxima libertad creativa sin complicar los ajustes</string>
     <string name="pref_bottom_nav_classic">Clásica</string>
     <string name="pref_bottom_nav_aurora">Aurora</string>
+    <string name="pref_bottom_nav_floating">Flotante</string>
+    <string name="label_updates_short">Novedades</string>
     <string name="pref_episode_list_density_comfortable">Cómoda</string>
     <string name="pref_episode_list_density_compact">Compacta</string>
     <string name="pref_episode_list_density_dense">Densa</string>
