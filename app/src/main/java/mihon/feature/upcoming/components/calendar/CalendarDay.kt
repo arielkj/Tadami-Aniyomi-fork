@@ -1,6 +1,7 @@
 package mihon.feature.upcoming.components.calendar
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,10 @@ fun CalendarDay(
     modifier: Modifier = Modifier,
     // v7.9.2: fechas puestas a mano por el usuario (puntos ámbar).
     customEvents: Int = 0,
+    // v7.9.63: día tocado por el usuario; círculo relleno para que se vea
+    // qué día está mirando (antes solo hoy tenía círculo y tocar otro día
+    // no mostraba nada).
+    selected: Boolean = false,
 ) {
     val today = remember { LocalDate.now() }
 
@@ -60,16 +65,19 @@ fun CalendarDay(
             modifier = Modifier
                 .size(DayCircleSize)
                 .then(
-                    if (today == date) {
-                        Modifier.border(
+                    when {
+                        selected -> Modifier.background(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = CircleShape,
+                        )
+                        today == date -> Modifier.border(
                             border = BorderStroke(
                                 width = 1.dp,
                                 color = MaterialTheme.colorScheme.onBackground,
                             ),
                             shape = CircleShape,
                         )
-                    } else {
-                        Modifier
+                        else -> Modifier
                     },
                 )
                 .clip(shape = CircleShape),
@@ -79,10 +87,11 @@ fun CalendarDay(
                 text = date.dayOfMonth.toString(),
                 textAlign = TextAlign.Center,
                 fontSize = 16.sp,
-                color = if (date.isBefore(today)) {
-                    MaterialTheme.colorScheme.onBackground.copy(alpha = PAST_DAY_ALPHA)
-                } else {
-                    MaterialTheme.colorScheme.onBackground
+                color = when {
+                    selected -> MaterialTheme.colorScheme.onPrimary
+                    date.isBefore(today) ->
+                        MaterialTheme.colorScheme.onBackground.copy(alpha = PAST_DAY_ALPHA)
+                    else -> MaterialTheme.colorScheme.onBackground
                 },
                 fontWeight = FontWeight.SemiBold,
             )

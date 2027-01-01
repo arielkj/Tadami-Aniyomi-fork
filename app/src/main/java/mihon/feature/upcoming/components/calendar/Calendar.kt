@@ -49,6 +49,8 @@ fun Calendar(
     // de mes + flecha para plegar/desplegar), así que la del calendario se
     // puede ocultar sin perder la navegación entre meses.
     showHeader: Boolean = true,
+    // v7.9.63: día seleccionado por el usuario (círculo relleno).
+    selectedDate: LocalDate? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -71,6 +73,7 @@ fun Calendar(
             events = events,
             customEvents = customEvents,
             onClickDay = onClickDay,
+            selectedDate = selectedDate,
         )
     }
 }
@@ -81,6 +84,7 @@ private fun CalendarGrid(
     events: ImmutableMap<LocalDate, Int>,
     onClickDay: (day: LocalDate) -> Unit,
     customEvents: ImmutableMap<LocalDate, Int> = persistentMapOf(),
+    selectedDate: LocalDate? = null,
 ) {
     val localeFirstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek.value
     val weekDays = remember {
@@ -119,6 +123,7 @@ private fun CalendarGrid(
                 onDayClick = { onClickDay(localDate) },
                 events = events[localDate] ?: 0,
                 customEvents = customEvents[localDate] ?: 0,
+                selected = localDate == selectedDate,
             )
         }
     }

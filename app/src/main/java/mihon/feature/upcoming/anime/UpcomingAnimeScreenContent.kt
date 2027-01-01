@@ -15,7 +15,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -50,8 +54,18 @@ fun UpcomingAnimeScreenContent(
 ) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    // v7.9.63: el día tocado queda marcado y la lista salta a ese día o al
+    // siguiente con emisiones. Antes tocar un día sin emisiones no hacía
+    // nada visible y parecía que el calendario no respondía.
+    var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
     val onClickDay: (LocalDate, Int) -> Unit = { date, offset ->
-        state.headerIndexes[date]?.let {
+        selectedDate = date
+        val targetIndex = state.headerIndexes[date]
+            ?: state.headerIndexes.entries
+                .filter { it.key.isAfter(date) }
+                .minByOrNull { it.key }
+                ?.value
+        targetIndex?.let {
             scope.launch {
                 listState.animateScrollToItem(it + offset)
             }
@@ -69,6 +83,7 @@ fun UpcomingAnimeScreenContent(
                 paddingValues = paddingValues,
                 selectedYearMonth = state.selectedYearMonth,
                 setSelectedYearMonth = setSelectedYearMonth,
+                selectedDate = selectedDate,
                 onClickDay = { onClickDay(it, 0) },
                 onClickUpcoming = onClickUpcoming,
             )
@@ -80,6 +95,7 @@ fun UpcomingAnimeScreenContent(
                 paddingValues = paddingValues,
                 selectedYearMonth = state.selectedYearMonth,
                 setSelectedYearMonth = setSelectedYearMonth,
+                selectedDate = selectedDate,
                 onClickDay = { onClickDay(it, 1) },
                 onClickUpcoming = onClickUpcoming,
             )
@@ -141,6 +157,7 @@ private fun UpcomingAnimeScreenSmallImpl(
     paddingValues: PaddingValues,
     selectedYearMonth: YearMonth,
     setSelectedYearMonth: (YearMonth) -> Unit,
+    selectedDate: LocalDate?,
     onClickDay: (LocalDate) -> Unit,
     onClickUpcoming: (anime: Anime) -> Unit,
 ) {
@@ -154,6 +171,7 @@ private fun UpcomingAnimeScreenSmallImpl(
                 events = events,
                 setSelectedYearMonth = setSelectedYearMonth,
                 onClickDay = onClickDay,
+                selectedDate = selectedDate,
             )
         }
         items(
@@ -192,6 +210,7 @@ private fun UpcomingAnimeScreenLargeImpl(
     paddingValues: PaddingValues,
     selectedYearMonth: YearMonth,
     setSelectedYearMonth: (YearMonth) -> Unit,
+    selectedDate: LocalDate?,
     onClickDay: (LocalDate) -> Unit,
     onClickUpcoming: (anime: Anime) -> Unit,
 ) {
@@ -203,6 +222,7 @@ private fun UpcomingAnimeScreenLargeImpl(
                 events = events,
                 setSelectedYearMonth = setSelectedYearMonth,
                 onClickDay = onClickDay,
+                selectedDate = selectedDate,
             )
         },
         endContent = {

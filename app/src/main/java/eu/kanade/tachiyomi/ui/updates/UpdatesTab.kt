@@ -240,9 +240,11 @@ data object UpdatesTab : Tab {
                                     topSection = {
                                         UpdatesTopSection(
                                             model = updatesTopSectionModel,
-                                            // Tocar un anime: buscarlo en la app (explorar).
+                                            // Tocar un anime abre su ficha; este callback es el
+                                            // botón «Buscar en la app» de dentro de la ficha.
                                             onAnimeClick = { navigator.push(GlobalAnimeSearchScreen(it.title)) },
-                                            onViewAllAnime = { navigator.push(UpcomingAnimeScreen()) },
+                                            // «Ver todo»: cuadrícula de estrenos de la temporada.
+                                            onViewAllAnime = { navigator.push(SeasonAnimeScreen()) },
                                             onViewAllMovies = { navigator.push(TmdbUpcomingScreen("movie")) },
                                             onViewAllSeries = { navigator.push(TmdbUpcomingScreen("tv")) },
                                             onOpenTmdbSettings = { navigator.push(SettingsTrackingScreen) },

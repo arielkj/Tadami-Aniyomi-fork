@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 274
+        versionCode = 275
 
-        // v7.9.62: carrusel «Próximos animes» arreglado — pedía a AniList con cliente pelado sin encabezados (403 de Cloudflare) y tragaba el fallo como «sin estrenos»; ahora pide como el resto de la app, por temporada actual+siguiente, con caché del último resultado bueno y error claro con reintento
-        versionName = "0.63.57"
+        // v7.9.63: «Ver todo» de Próximos animes abre la cuadrícula de estrenos de la temporada (actual+siguiente) en vez del calendario; tocar un anime abre su ficha con imagen y resumen como TMDB (buscar queda como botón dentro); el calendario marca el día tocado y salta a ese día o al siguiente con emisiones
+        versionName = "0.63.58"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

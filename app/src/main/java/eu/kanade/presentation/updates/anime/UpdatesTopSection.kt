@@ -117,6 +117,11 @@ fun UpdatesTopSection(
     val scope = rememberCoroutineScope()
 
     var dayDialogDate by remember { mutableStateOf<LocalDate?>(null) }
+    // v7.9.63: día tocado en el calendario, marcado con círculo relleno.
+    var selectedCalendarDate by remember { mutableStateOf<LocalDate?>(null) }
+    // v7.9.63: tocar un anime del carrusel abre su ficha (imagen + resumen,
+    // como TMDB); la búsqueda global queda como botón dentro de la ficha.
+    var animeDetail by remember { mutableStateOf<AiringAnimeItem?>(null) }
     var datePickerTarget by remember { mutableStateOf<DatePickerTarget?>(null) }
     var tmdbDetail by remember { mutableStateOf<TmdbUpcomingItem?>(null) }
     // v7.9.3: el calendario nace plegado (solo la semana actual); la
@@ -159,7 +164,9 @@ fun UpdatesTopSection(
                         customEvents = state.customCalendarEvents,
                         setSelectedYearMonth = model::setSelectedYearMonth,
                         showHeader = false,
+                        selectedDate = selectedCalendarDate,
                         onClickDay = { date ->
+                            selectedCalendarDate = date
                             if (!state.dayEntries[date].isNullOrEmpty()) {
                                 dayDialogDate = date
                             }
@@ -170,7 +177,9 @@ fun UpdatesTopSection(
                         weekDays = weekDays,
                         events = state.calendarEvents,
                         customEvents = state.customCalendarEvents,
+                        selectedDate = selectedCalendarDate,
                         onClickDay = { date ->
+                            selectedCalendarDate = date
                             if (!state.dayEntries[date].isNullOrEmpty()) {
                                 dayDialogDate = date
                             }
@@ -257,7 +266,7 @@ fun UpdatesTopSection(
                             dateIsCustom = customDate != null,
                             extraLine = stringResource(AYMR.strings.aurora_episode_short, item.episode),
                             isAdded = item.anilistId in addedAnimeIds,
-                            onClick = { onAnimeClick(item) },
+                            onClick = { animeDetail = item },
                             onLongClick = {
                                 datePickerTarget = DatePickerTarget(
                                     key = "al:${item.anilistId}",
@@ -355,6 +364,31 @@ fun UpdatesTopSection(
                 datePickerTarget = null
             },
             onDismiss = { datePickerTarget = null },
+        )
+    }
+
+    // Ficha del anime tocado en el carrusel (imagen + resumen).
+    val animeDetailItem = animeDetail
+    if (animeDetailItem != null) {
+        AnimeDetailDialog(
+            item = animeDetailItem,
+            isAdded = animeDetailItem.anilistId in addedAnimeIds,
+            onSearch = {
+                animeDetail = null
+                onAnimeClick(animeDetailItem)
+            },
+            onAddToPlanning = {
+                scope.launch {
+                    val added = model.addToAnilistPlanning(animeDetailItem)
+                    if (added) {
+                        addedAnimeIds = addedAnimeIds + animeDetailItem.anilistId
+                        context.toast(addedToPlanningMsg)
+                    } else {
+                        context.toast(anilistNotLinkedMsg)
+                    }
+                }
+            },
+            onDismiss = { animeDetail = null },
         )
     }
 
@@ -482,6 +516,7 @@ private fun WeekStrip(
     weekDays: List<LocalDate>,
     events: ImmutableMap<LocalDate, Int>,
     customEvents: ImmutableMap<LocalDate, Int>,
+    selectedDate: LocalDate?,
     onClickDay: (LocalDate) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -504,6 +539,7 @@ private fun WeekStrip(
                     customEvents = customEvents[day] ?: 0,
                     onDayClick = { onClickDay(day) },
                     modifier = Modifier.weight(1f),
+                    selected = day == selectedDate,
                 )
             }
         }
@@ -823,6 +859,165 @@ private fun CustomDatePickerDialog(
             )
         }
     }
+}
+
+/**
+ * v7.9.63: ficha de un anime próximo (AniList), como la de TMDB para
+ * películas/series: imagen, fecha de estreno, datos y resumen. Desde aquí
+ * el usuario decide buscarlo en la app o guardarlo en «Por ver»; tocar la
+ * tarjeta ya no lo manda directo al buscador global.
+ */
+@Composable
+fun AnimeDetailDialog(
+    item: AiringAnimeItem,
+    isAdded: Boolean,
+    onSearch: () -> Unit,
+    onAddToPlanning: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = AuroraTheme.colors
+    val placeholderPainter = rememberAuroraCoverPlaceholderPainter()
+    val premiereDate = java.time.Instant.ofEpochSecond(item.airingAtEpochSeconds)
+        .atZone(java.time.ZoneId.systemDefault())
+        .toLocalDate()
+    val daysUntil = java.time.temporal.ChronoUnit.DAYS
+        .between(LocalDate.now(), premiereDate)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
+        },
+        title = {
+            Text(text = item.title, color = colors.textPrimary)
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                Row {
+                    AsyncImage(
+                        model = item.coverUrl,
+                        contentDescription = item.title,
+                        contentScale = ContentScale.Crop,
+                        error = placeholderPainter,
+                        fallback = placeholderPainter,
+                        modifier = Modifier
+                            .size(96.dp, 144.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(colors.cardBackground),
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = formatLongDate(premiereDate),
+                            color = colors.textSecondary,
+                            fontSize = 13.sp,
+                        )
+                        Text(
+                            text = when {
+                                daysUntil > 1 -> stringResource(
+                                    AYMR.strings.aurora_premieres_in_days,
+                                    daysUntil.toInt(),
+                                )
+                                daysUntil == 1L -> stringResource(
+                                    AYMR.strings.aurora_premieres_tomorrow,
+                                )
+                                daysUntil == 0L -> stringResource(
+                                    AYMR.strings.aurora_premieres_today,
+                                )
+                                else -> stringResource(
+                                    AYMR.strings.aurora_already_premiered,
+                                )
+                            },
+                            color = colors.accent,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        val metaLines = buildList {
+                            item.format?.let { format ->
+                                add(
+                                    when (format) {
+                                        "MOVIE" -> stringResource(
+                                            AYMR.strings.aurora_format_movie,
+                                        )
+                                        "TV_SHORT" -> "TV corto"
+                                        else -> format
+                                    },
+                                )
+                            }
+                            item.episodes?.let { episodes ->
+                                add(
+                                    stringResource(
+                                        AYMR.strings.aurora_episodes_count,
+                                        episodes,
+                                    ),
+                                )
+                            }
+                            item.studio?.let { add(it) }
+                            item.averageScore?.let { score ->
+                                add(
+                                    stringResource(
+                                        AYMR.strings.aurora_score_percent,
+                                        score,
+                                    ),
+                                )
+                            }
+                        }
+                        metaLines.forEach { line ->
+                            Text(
+                                text = line,
+                                color = colors.textSecondary,
+                                fontSize = 13.sp,
+                            )
+                        }
+                        if (item.genres.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = item.genres.joinToString(" · "),
+                                color = colors.textSecondary,
+                                fontSize = 12.sp,
+                            )
+                        }
+                    }
+                }
+                if (!item.description.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = item.description,
+                        color = colors.textPrimary,
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = onSearch,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(text = stringResource(AYMR.strings.aurora_search_in_app))
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(
+                    onClick = onAddToPlanning,
+                    enabled = !isAdded,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = if (isAdded) {
+                            stringResource(AYMR.strings.aurora_in_planning)
+                        } else {
+                            stringResource(AYMR.strings.aurora_add_to_planning)
+                        },
+                        color = colors.accent,
+                    )
+                }
+            }
+        },
+    )
 }
 
 @Composable
