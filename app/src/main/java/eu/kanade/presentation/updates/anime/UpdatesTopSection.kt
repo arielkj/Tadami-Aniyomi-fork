@@ -2,6 +2,7 @@ package eu.kanade.presentation.updates.anime
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,9 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -65,6 +69,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.components.rememberAuroraCoverPlaceholderPainter
 import eu.kanade.presentation.theme.AuroraTheme
+import eu.kanade.presentation.theme.FloatingNavPalette
 import eu.kanade.presentation.util.animateItemFastScroll
 import eu.kanade.tachiyomi.data.track.tmdb.TmdbUpcomingItem
 import eu.kanade.tachiyomi.data.upcoming.AiringAnimeItem
@@ -905,7 +910,93 @@ fun AnimeDetailDialog(
             }
         },
         title = {
-            Text(text = item.title, color = colors.textPrimary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.title,
+                    color = colors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                if (!item.description.isNullOrBlank()) {
+                    // v7.9.68: traducir arriba, capsulita redonda con el
+                    // icono de traductor, sin letra. Blanca cuando la
+                    // sinopsis está traducida; tocar de nuevo, original.
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (showTranslated) {
+                                    FloatingNavPalette.Pill
+                                } else {
+                                    FloatingNavPalette.Background
+                                },
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (showTranslated) {
+                                    FloatingNavPalette.Pill
+                                } else {
+                                    FloatingNavPalette.Border
+                                },
+                                shape = CircleShape,
+                            )
+                            .clickable(enabled = !translating) {
+                                when {
+                                    showTranslated -> showTranslated = false
+                                    translatedDescription != null ->
+                                        showTranslated = true
+                                    else -> {
+                                        translating = true
+                                        scope.launch {
+                                            val service = GoogleTranslationService(
+                                                client = Injekt.get<NetworkHelper>().client,
+                                            )
+                                            val translated = try {
+                                                service.translateSingle(
+                                                    text = item.description,
+                                                    sourceLanguage = "auto",
+                                                    targetLanguage =
+                                                        resolveCurrentGoogleTranslationTargetLanguage(),
+                                                )
+                                            } catch (_: Exception) {
+                                                null
+                                            }
+                                            translating = false
+                                            if (!translated.isNullOrBlank()) {
+                                                translatedDescription = translated
+                                                showTranslated = true
+                                            } else {
+                                                context.toast(translateFailedMsg)
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (translating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                color = FloatingNavPalette.IconGray,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.Translate,
+                                contentDescription = stringResource(
+                                    AYMR.strings.aurora_translate_synopsis,
+                                ),
+                                tint = if (showTranslated) {
+                                    FloatingNavPalette.Ink
+                                } else {
+                                    FloatingNavPalette.IconGray
+                                },
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
+            }
         },
         text = {
             Column(
@@ -1010,52 +1101,6 @@ fun AnimeDetailDialog(
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                     )
-                    TextButton(
-                        onClick = {
-                            when {
-                                showTranslated -> showTranslated = false
-                                translatedDescription != null -> showTranslated = true
-                                else -> {
-                                    translating = true
-                                    scope.launch {
-                                        val service = GoogleTranslationService(
-                                            client = Injekt.get<NetworkHelper>().client,
-                                        )
-                                        val translated = try {
-                                            service.translateSingle(
-                                                text = item.description,
-                                                sourceLanguage = "auto",
-                                                targetLanguage =
-                                                    resolveCurrentGoogleTranslationTargetLanguage(),
-                                            )
-                                        } catch (_: Exception) {
-                                            null
-                                        }
-                                        translating = false
-                                        if (!translated.isNullOrBlank()) {
-                                            translatedDescription = translated
-                                            showTranslated = true
-                                        } else {
-                                            context.toast(translateFailedMsg)
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        enabled = !translating,
-                    ) {
-                        Text(
-                            text = when {
-                                translating ->
-                                    stringResource(AYMR.strings.aurora_translating)
-                                showTranslated ->
-                                    stringResource(AYMR.strings.aurora_show_original)
-                                else ->
-                                    stringResource(AYMR.strings.aurora_translate_synopsis)
-                            },
-                            color = colors.accent,
-                        )
-                    }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(

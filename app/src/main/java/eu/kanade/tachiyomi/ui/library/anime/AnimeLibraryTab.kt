@@ -3027,14 +3027,20 @@ private fun AuroraLibraryCategoryTabs(
     // tarjetas de la biblioteca (4.dp, ligeramente redondeadas), no la
     // forma de cápsula totalmente redondeada de antes. Aplica a la barra,
     // a cada píldora y a la cápsula de selección (ver drawBehind abajo).
-    val rowShape = RoundedCornerShape(4.dp)
-    val tabShape = RoundedCornerShape(4.dp)
     val isLightTheme = !colors.isDark && !colors.isEInk
     // v7.9.64: con el modo Flotante activo, la barra de categorías lleva la
-    // misma paleta que la cápsula inferior (solo colores, mismo diseño):
-    // contenedor negro con borde, píldora elegida blanca y textos tinta/gris.
+    // misma paleta que la cápsula inferior: píldora elegida blanca y
+    // textos tinta/gris. v7.9.68 (boceto A aprobado): sin marco exterior,
+    // solo la píldora blanca totalmente redonda donde estás, como la
+    // barra de navegación.
     val floatingPalette = rememberFloatingNavPaletteActive() &&
         colors.isDark && colors.eInkProfile == EInkProfile.OFF
+    val rowShape = RoundedCornerShape(4.dp)
+    val tabShape = if (floatingPalette) {
+        androidx.compose.foundation.shape.CircleShape
+    } else {
+        RoundedCornerShape(4.dp)
+    }
     val defaultRowContainerColor =
         remember(colors) { resolveAuroraLibraryCategoryTabRowContainerColor(colors) }
     val defaultSelectedTabBrush =
@@ -3042,7 +3048,7 @@ private fun AuroraLibraryCategoryTabs(
     val defaultSelectedTabBorderColor =
         remember(colors) { resolveAuroraTabSelectionBorderColor(colors) }
     val rowContainerColor = if (floatingPalette) {
-        FloatingNavPalette.Background
+        Color.Transparent
     } else {
         defaultRowContainerColor
     }
@@ -3404,7 +3410,7 @@ private fun AuroraLibraryCategoryTabs(
             containerColor = if (isLightTheme) Color.Transparent else rowContainerColor,
         ),
         border = when {
-            floatingPalette -> BorderStroke(1.dp, FloatingNavPalette.Border)
+            floatingPalette -> null
             colors.isDark || colors.isEInk -> BorderStroke(0.75.dp, menuBorderBrush)
             else -> null
         },
@@ -3439,7 +3445,11 @@ private fun AuroraLibraryCategoryTabs(
                         // o sea, cápsula totalmente redondeada). El
                         // estiramiento asimétrico al deslizar se mantiene
                         // (minWidth/drawWidth), solo cambia el radio.
-                        val radiusPx = 4.dp.toPx()
+                        val radiusPx = if (floatingPalette) {
+                            animatedHeight / 2f
+                        } else {
+                            4.dp.toPx()
+                        }
                         drawRoundRect(
                             brush = selectedTabBrush,
                             topLeft = Offset(drawX, animatedY),

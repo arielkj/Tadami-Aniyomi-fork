@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 279
+        versionCode = 280
 
-        // v7.9.67: candado al lado de la cápsula Anime|Manga del Historial — tocar pide huella o PIN y entra al modo privado (candado abierto, cápsula blanca), tocar de nuevo vuelve al normal; sin desbloquear no se ve nada privado
-        versionName = "0.63.62"
+        // v7.9.68: barra de categorías sin marco exterior (boceto A) con píldora blanca totalmente redonda, y traducir sinopsis arriba en capsulita redonda con icono de traductor sin letra
+        versionName = "0.63.63"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
