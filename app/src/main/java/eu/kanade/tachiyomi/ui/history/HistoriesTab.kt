@@ -10,7 +10,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -35,12 +38,16 @@ import eu.kanade.tachiyomi.ui.history.manga.mangaHistoryTab
 import eu.kanade.tachiyomi.ui.history.novel.NovelHistoryScreenModel
 import eu.kanade.tachiyomi.ui.history.novel.novelHistoryTab
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
 import eu.kanade.tachiyomi.ui.player.PlayerActivity
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.novel.NovelReaderScreen
 import kotlinx.collections.immutable.toPersistentList
+import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.domain.history.anime.repository.AnimeHistoryRepository
 import tachiyomi.domain.history.manga.repository.MangaHistoryRepository
 import tachiyomi.domain.history.novel.repository.NovelHistoryRepository
@@ -157,6 +164,18 @@ data object HistoriesTab : Tab {
             sectionTabs.getOrNull(page) == HistoryContentTab.NOVEL
         }
 
+        // v7.9.67: candado del historial privado al lado de la cápsula
+        // Anime|Manga. Tocar para entrar (huella o PIN del teléfono);
+        // tocar de nuevo vuelve al historial normal. Sin desbloquear no
+        // se ve nada de las extensiones privadas.
+        var privateMode by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        val unlockTitle = stringResource(AYMR.strings.aurora_private_history_unlock)
+        LaunchedEffect(privateMode) {
+            animeHistoryScreenModel.setPrivateMode(privateMode)
+            mangaHistoryScreenModel.setPrivateMode(privateMode)
+        }
+
         if (theme.isAuroraStyle) {
             TabbedScreenAurora(
                 titleRes = MR.strings.label_recent_manga,
@@ -172,6 +191,27 @@ data object HistoriesTab : Tab {
                 extraSearchToActionsGap = 4.dp,
                 isMangaTab = isMangaTab,
                 isNovelTab = isNovelTab,
+                tabRowTrailingContent = {
+                    PrivateHistoryLockButton(
+                        active = privateMode,
+                        onClick = {
+                            if (privateMode) {
+                                privateMode = false
+                            } else {
+                                val activity = context as? FragmentActivity
+                                if (activity == null) {
+                                    privateMode = true
+                                } else {
+                                    scope.launch {
+                                        if (activity.authenticate(unlockTitle)) {
+                                            privateMode = true
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                    )
+                },
             )
         } else {
             TabbedScreen(

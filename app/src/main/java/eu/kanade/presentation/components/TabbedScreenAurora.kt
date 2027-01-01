@@ -189,6 +189,9 @@ fun TabbedScreenAurora(
     extraSearchToActionsGap: Dp = 0.dp,
     extraActionGapAfterTitle: String? = null,
     extraHeaderContent: @Composable () -> Unit = {},
+    // v7.9.67: contenido opcional al lado de la cápsula de pestañas
+    // (el candado del Historial privado).
+    tabRowTrailingContent: @Composable () -> Unit = {},
     disablePagerScroll: Boolean = false,
 ) {
     val auroraAdaptiveSpec = rememberAuroraAdaptiveSpec()
@@ -319,18 +322,22 @@ fun TabbedScreenAurora(
             // Add tabs for Browse
             if (showTabs) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .auroraCenteredMaxWidth(contentMaxWidthDp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AuroraTabRow(
-                        tabs = tabs,
-                        selectedIndex = currentPage,
-                        onTabSelected = onTabSelected,
-                        scrollable = scrollable,
-                        showBorder = showTabRowBorder,
-                    )
+                    Box(modifier = Modifier.weight(1f)) {
+                        AuroraTabRow(
+                            tabs = tabs,
+                            selectedIndex = currentPage,
+                            onTabSelected = onTabSelected,
+                            scrollable = scrollable,
+                            showBorder = showTabRowBorder,
+                        )
+                    }
+                    tabRowTrailingContent()
                 }
             }
 

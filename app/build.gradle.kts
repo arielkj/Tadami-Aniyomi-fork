@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 278
+        versionCode = 279
 
-        // v7.9.66: historial privado (Normal | Privado en Historial anime y manga; las extensiones marcadas solo se ven en Privado) y paleta Flotante también en la cápsula segmentada Anime/Manga de todo lado
-        versionName = "0.63.61"
+        // v7.9.67: candado al lado de la cápsula Anime|Manga del Historial — tocar pide huella o PIN y entra al modo privado (candado abierto, cápsula blanca), tocar de nuevo vuelve al normal; sin desbloquear no se ve nada privado
+        versionName = "0.63.62"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

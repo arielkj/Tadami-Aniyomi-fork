@@ -3,16 +3,21 @@ package eu.kanade.tachiyomi.ui.history
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
@@ -25,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,10 +47,10 @@ data class PrivateHistorySource(
 )
 
 /**
- * v7.9.66 — cabecera del Historial: Normal | Privado. En Privado solo se
- * ve el historial de las extensiones que el usuario marque; en Normal esas
- * extensiones no aparecen. Colores de la paleta Flotante cuando ese modo
- * está activo; si no, los colores Aurora de siempre.
+ * v7.9.66/67 — historial privado. El modo se activa con el candado al
+ * lado de la cápsula Anime|Manga (con huella/PIN); esta cabecera solo
+ * aparece dentro del modo privado, con el aviso y el botón para elegir
+ * las extensiones privadas.
  */
 @Composable
 fun PrivateHistoryHeader(
@@ -58,73 +62,30 @@ fun PrivateHistoryHeader(
     modifier: Modifier = Modifier,
 ) {
     val colors = AuroraTheme.colors
-    val floatingPalette = rememberFloatingNavPaletteActive() &&
-        colors.isDark && !colors.isEInk
     var showPicker by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    if (privateMode) {
         Row(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .clip(CircleShape)
-                .background(
-                    if (floatingPalette) {
-                        FloatingNavPalette.Background
-                    } else {
-                        colors.cardBackground
-                    },
-                )
-                .border(
-                    width = 1.dp,
-                    color = if (floatingPalette) {
-                        FloatingNavPalette.Border
-                    } else {
-                        colors.divider
-                    },
-                    shape = CircleShape,
-                )
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            PrivateHistorySegment(
-                label = stringResource(AYMR.strings.aurora_history_normal),
-                selected = !privateMode,
-                floatingPalette = floatingPalette,
-                onClick = { onPrivateModeChange(false) },
+            Text(
+                text = stringResource(
+                    AYMR.strings.aurora_private_history_hint,
+                ),
+                color = colors.textSecondary,
+                fontSize = 12.sp,
                 modifier = Modifier.weight(1f),
             )
-            PrivateHistorySegment(
-                label = stringResource(AYMR.strings.aurora_history_private),
-                selected = privateMode,
-                floatingPalette = floatingPalette,
-                onClick = { onPrivateModeChange(true) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        if (privateMode) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            TextButton(onClick = { showPicker = true }) {
                 Text(
                     text = stringResource(
-                        AYMR.strings.aurora_private_history_hint,
+                        AYMR.strings.aurora_private_history_sources,
                     ),
-                    color = colors.textSecondary,
-                    fontSize = 12.sp,
-                    modifier = Modifier.weight(1f),
+                    color = colors.accent,
                 )
-                TextButton(onClick = { showPicker = true }) {
-                    Text(
-                        text = stringResource(
-                            AYMR.strings.aurora_private_history_sources,
-                        ),
-                        color = colors.accent,
-                    )
-                }
             }
         }
     }
@@ -198,39 +159,59 @@ fun PrivateHistoryHeader(
     }
 }
 
+/**
+ * Candado del historial privado, en la misma línea que la cápsula
+ * Anime|Manga. Apagado: cápsula negra con candado gris. Activo (modo
+ * privado desbloqueado): cápsula blanca con candado abierto en tinta,
+ * igual que el botón de Historial de la barra Flotante.
+ */
 @Composable
-private fun PrivateHistorySegment(
-    label: String,
-    selected: Boolean,
-    floatingPalette: Boolean,
+fun PrivateHistoryLockButton(
+    active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = AuroraTheme.colors
+    val floatingPalette = rememberFloatingNavPaletteActive() &&
+        colors.isDark && !colors.isEInk
+    val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = modifier
-            .clip(CircleShape)
+            .padding(end = 16.dp)
+            .size(width = 56.dp, height = 52.dp)
+            .clip(shape)
             .background(
                 when {
-                    selected && floatingPalette -> FloatingNavPalette.Pill
-                    selected -> colors.accent.copy(alpha = 0.25f)
-                    else -> androidx.compose.ui.graphics.Color.Transparent
+                    active && floatingPalette -> FloatingNavPalette.Pill
+                    active -> colors.accent.copy(alpha = 0.25f)
+                    floatingPalette -> FloatingNavPalette.Background
+                    else -> colors.cardBackground
                 },
             )
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .border(
+                width = 1.dp,
+                color = when {
+                    active && floatingPalette -> FloatingNavPalette.Pill
+                    floatingPalette -> FloatingNavPalette.Border
+                    else -> colors.divider
+                },
+                shape = shape,
+            )
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            color = when {
-                selected && floatingPalette -> FloatingNavPalette.Ink
-                selected -> colors.textPrimary
+        Icon(
+            imageVector = if (active) Icons.Outlined.LockOpen else Icons.Outlined.Lock,
+            contentDescription = stringResource(
+                AYMR.strings.aurora_history_private,
+            ),
+            tint = when {
+                active && floatingPalette -> FloatingNavPalette.Ink
+                active -> colors.textPrimary
                 floatingPalette -> FloatingNavPalette.IconGray
                 else -> colors.textSecondary
             },
-            fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            modifier = Modifier.size(22.dp),
         )
     }
 }
