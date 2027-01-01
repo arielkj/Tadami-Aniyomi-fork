@@ -24,7 +24,9 @@ import dev.chrisbanes.haze.HazeState
 import eu.kanade.presentation.entries.components.AuroraEntryDropdownMenu
 import eu.kanade.presentation.entries.components.AuroraEntryDropdownMenuItem
 import eu.kanade.presentation.theme.AuroraTheme
+import eu.kanade.presentation.theme.FloatingNavPalette
 import eu.kanade.presentation.theme.auroraHeaderIconSurface
+import eu.kanade.presentation.theme.rememberFloatingNavPaletteActive
 import eu.kanade.tachiyomi.ui.home.LocalHomeHazeState
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.i18n.MR
@@ -48,13 +50,18 @@ fun RowScope.AuroraAppBarActions(
 ) {
     val appHaptics = LocalAppHaptics.current
     val colors = AuroraTheme.colors
+    val floatingPalette = rememberFloatingNavPaletteActive()
     var showMenu by remember { mutableStateOf(false) }
 
     actions.filterIsInstance<AppBar.Action>().forEach { action ->
         Box(
             modifier = Modifier
                 .padding(start = 4.dp)
-                .auroraHeaderIconSurface(colors = colors, hazeState = hazeState)
+                .auroraHeaderIconSurface(
+                    colors = colors,
+                    hazeState = hazeState,
+                    floatingPalette = floatingPalette,
+                )
                 .size(44.dp)
                 .clip(CircleShape)
                 .clickable(
@@ -70,7 +77,11 @@ fun RowScope.AuroraAppBarActions(
         ) {
             Icon(
                 imageVector = action.icon,
-                tint = action.iconTint ?: colors.textPrimary,
+                tint = action.iconTint ?: if (floatingPalette && colors.isDark) {
+                    FloatingNavPalette.IconGray
+                } else {
+                    colors.textPrimary
+                },
                 contentDescription = action.title,
                 modifier = Modifier.size(22.dp),
             )
@@ -82,7 +93,11 @@ fun RowScope.AuroraAppBarActions(
         Box(
             modifier = Modifier
                 .padding(start = 4.dp)
-                .auroraHeaderIconSurface(colors = colors, hazeState = hazeState)
+                .auroraHeaderIconSurface(
+                    colors = colors,
+                    hazeState = hazeState,
+                    floatingPalette = floatingPalette,
+                )
                 .size(44.dp)
                 .clip(CircleShape)
                 .clickable(
@@ -100,6 +115,11 @@ fun RowScope.AuroraAppBarActions(
                 contentDescription = stringResource(
                     MR.strings.action_menu_overflow_description,
                 ),
+                tint = if (floatingPalette && colors.isDark) {
+                    FloatingNavPalette.IconGray
+                } else {
+                    colors.textPrimary
+                },
                 modifier = Modifier.size(22.dp),
             )
         }

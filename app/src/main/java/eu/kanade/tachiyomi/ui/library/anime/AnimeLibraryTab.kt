@@ -165,7 +165,9 @@ import eu.kanade.presentation.theme.AuroraTheme
 import eu.kanade.presentation.theme.aurora.adaptive.AuroraDeviceClass
 import eu.kanade.presentation.theme.aurora.adaptive.auroraCenteredMaxWidth
 import eu.kanade.presentation.theme.aurora.adaptive.rememberAuroraAdaptiveSpec
+import eu.kanade.presentation.theme.FloatingNavPalette
 import eu.kanade.presentation.theme.auroraHeaderIconSurface
+import eu.kanade.presentation.theme.rememberFloatingNavPaletteActive
 import eu.kanade.presentation.util.LocalBottomNavVisibilityController
 import eu.kanade.presentation.util.Tab
 import eu.kanade.tachiyomi.data.download.novel.NovelTranslatedDownloadFormat
@@ -3028,9 +3030,34 @@ private fun AuroraLibraryCategoryTabs(
     val rowShape = RoundedCornerShape(4.dp)
     val tabShape = RoundedCornerShape(4.dp)
     val isLightTheme = !colors.isDark && !colors.isEInk
-    val rowContainerColor = remember(colors) { resolveAuroraLibraryCategoryTabRowContainerColor(colors) }
-    val selectedTabBrush = remember(colors) { resolveAuroraLibraryCategorySelectedTabBrush(colors) }
-    val selectedTabBorderColor = remember(colors) { resolveAuroraTabSelectionBorderColor(colors) }
+    // v7.9.64: con el modo Flotante activo, la barra de categorías lleva la
+    // misma paleta que la cápsula inferior (solo colores, mismo diseño):
+    // contenedor negro con borde, píldora elegida blanca y textos tinta/gris.
+    val floatingPalette = rememberFloatingNavPaletteActive() &&
+        colors.isDark && colors.eInkProfile == EInkProfile.OFF
+    val defaultRowContainerColor =
+        remember(colors) { resolveAuroraLibraryCategoryTabRowContainerColor(colors) }
+    val defaultSelectedTabBrush =
+        remember(colors) { resolveAuroraLibraryCategorySelectedTabBrush(colors) }
+    val defaultSelectedTabBorderColor =
+        remember(colors) { resolveAuroraTabSelectionBorderColor(colors) }
+    val rowContainerColor = if (floatingPalette) {
+        FloatingNavPalette.Background
+    } else {
+        defaultRowContainerColor
+    }
+    val selectedTabBrush = if (floatingPalette) {
+        Brush.linearGradient(
+            colors = listOf(FloatingNavPalette.Pill, FloatingNavPalette.Pill),
+        )
+    } else {
+        defaultSelectedTabBrush
+    }
+    val selectedTabBorderColor = if (floatingPalette) {
+        FloatingNavPalette.Pill
+    } else {
+        defaultSelectedTabBorderColor
+    }
     val menuBorderBrush = remember(colors) { auroraMenuRimLightBrush(colors) }
 
     val scrollState = rememberScrollState()
@@ -3376,10 +3403,10 @@ private fun AuroraLibraryCategoryTabs(
         colors = CardDefaults.cardColors(
             containerColor = if (isLightTheme) Color.Transparent else rowContainerColor,
         ),
-        border = if (colors.isDark || colors.isEInk) {
-            BorderStroke(0.75.dp, menuBorderBrush)
-        } else {
-            null
+        border = when {
+            floatingPalette -> BorderStroke(1.dp, FloatingNavPalette.Border)
+            colors.isDark || colors.isEInk -> BorderStroke(0.75.dp, menuBorderBrush)
+            else -> null
         },
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
@@ -3433,7 +3460,7 @@ private fun AuroraLibraryCategoryTabs(
             categories.forEachIndexed { index, category ->
                 val isSelected = index == coercedSelected
                 val badgeCount = getCountForCategory(category)
-                val tabColors = auroraLibraryCategoryTabColors(
+                val baseTabColors = auroraLibraryCategoryTabColors(
                     isSelected = isSelected,
                     eInkProfile = colors.eInkProfile,
                     accent = colors.accent,
@@ -3443,6 +3470,17 @@ private fun AuroraLibraryCategoryTabs(
                     textOnAccent = colors.textOnAccent,
                     background = colors.background,
                 )
+                val tabColors = if (floatingPalette) {
+                    baseTabColors.copy(
+                        tabTextColor = if (isSelected) {
+                            FloatingNavPalette.Ink
+                        } else {
+                            FloatingNavPalette.IconGray
+                        },
+                    )
+                } else {
+                    baseTabColors
+                }
 
                 // v7.9.17: la clave es la categoría entera, no solo su
                 // id: los ids de Anime y de Manga colisionan (ambos

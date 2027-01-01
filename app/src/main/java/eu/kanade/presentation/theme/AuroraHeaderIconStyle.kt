@@ -10,8 +10,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import dev.chrisbanes.haze.HazeState
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.BottomNavAppearance
 import eu.kanade.domain.ui.model.EInkProfile
+import tachiyomi.presentation.core.util.collectAsState
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 /**
  * Single source of truth for Aurora header / top bar icon button surfaces.
@@ -29,9 +37,19 @@ fun Modifier.auroraHeaderIconSurface(
     @Suppress("UNUSED_PARAMETER") hazeState: HazeState? = null,
     scrollProgress: Float = 0f,
     isPosterMode: Boolean = false,
+    // v7.9.64: con el modo Flotante activo, los iconos superiores llevan
+    // la misma paleta que la cápsula (solo colores, mismo diseño).
+    floatingPalette: Boolean = false,
 ): Modifier {
     if (colors.eInkProfile != EInkProfile.OFF) {
         return background(resolveAuroraIconSurfaceColor(colors), shape)
+    }
+
+    if (floatingPalette && colors.isDark) {
+        return this
+            .clip(shape)
+            .background(color = FloatingNavPalette.Background, shape = shape)
+            .border(width = 1.dp, color = FloatingNavPalette.Border, shape = shape)
     }
 
     val density = scrollProgress.coerceIn(0f, 1f)
@@ -84,4 +102,27 @@ fun Modifier.auroraHeaderIconSurface(
             shape = shape,
         )
     }
+}
+
+
+/**
+ * v7.9.64: paleta del modo de navegación Flotante, compartida por la
+ * cápsula inferior, los iconos superiores y la barra de categorías para
+ * que todo se vea con la misma tonalidad. Solo colores; el diseño de cada
+ * pieza no cambia.
+ */
+object FloatingNavPalette {
+    val Background = Color(0xFF000000)
+    val Border = Color(0xFF34343A)
+    val IconGray = Color(0xFF9C9CA4)
+    val Pill = Color(0xFFF5F5F7)
+    val Ink = Color(0xFF0C0C0E)
+}
+
+/** True cuando el usuario tiene activo el modo de navegación Flotante. */
+@Composable
+fun rememberFloatingNavPaletteActive(): Boolean {
+    val uiPreferences: UiPreferences = remember { Injekt.get() }
+    val appearance by uiPreferences.bottomNavAppearance().collectAsState()
+    return appearance == BottomNavAppearance.Floating
 }

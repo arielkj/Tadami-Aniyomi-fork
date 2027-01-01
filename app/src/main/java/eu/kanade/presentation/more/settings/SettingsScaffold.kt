@@ -45,7 +45,9 @@ import dev.chrisbanes.haze.HazeState
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AuroraBackground
 import eu.kanade.presentation.theme.AuroraTheme
+import eu.kanade.presentation.theme.FloatingNavPalette
 import eu.kanade.presentation.theme.auroraHeaderIconSurface
+import eu.kanade.presentation.theme.rememberFloatingNavPaletteActive
 import eu.kanade.presentation.theme.resolveAuroraTopBarScrimColor
 import eu.kanade.tachiyomi.ui.home.LocalHomeHazeState
 import tachiyomi.i18n.MR
@@ -262,9 +264,14 @@ internal fun AuroraTopBarIconButton(
 ) {
     val colors = AuroraTheme.colors
     val appHaptics = LocalAppHaptics.current
+    val floatingPalette = rememberFloatingNavPaletteActive()
     Box(
         modifier = modifier
-            .auroraHeaderIconSurface(colors = colors, hazeState = hazeState)
+            .auroraHeaderIconSurface(
+                colors = colors,
+                hazeState = hazeState,
+                floatingPalette = floatingPalette,
+            )
             .size(44.dp)
             .clip(CircleShape)
             .clickable(
@@ -280,7 +287,11 @@ internal fun AuroraTopBarIconButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = tint,
+            tint = if (floatingPalette && colors.isDark && tint == colors.textPrimary) {
+                FloatingNavPalette.IconGray
+            } else {
+                tint
+            },
             modifier = Modifier
                 .size(22.dp)
                 .rotate(iconRotation),

@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 275
+        versionCode = 276
 
-        // v7.9.63: «Ver todo» de Próximos animes abre la cuadrícula de estrenos de la temporada (actual+siguiente) en vez del calendario; tocar un anime abre su ficha con imagen y resumen como TMDB (buscar queda como botón dentro); el calendario marca el día tocado y salta a ese día o al siguiente con emisiones
-        versionName = "0.63.58"
+        // v7.9.64: con el modo Flotante activo, los iconos superiores y la barra de categorías llevan la misma paleta que la cápsula (negro, borde #34343A, gris #9C9CA4, píldora #F5F5F7); solo colores, el diseño no cambia
+        versionName = "0.63.59"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
