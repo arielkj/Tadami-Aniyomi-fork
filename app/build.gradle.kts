@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 280
+        versionCode = 281
 
-        // v7.9.68: barra de categorías sin marco exterior (boceto A) con píldora blanca totalmente redonda, y traducir sinopsis arriba en capsulita redonda con icono de traductor sin letra
-        versionName = "0.63.63"
+        // v7.9.69: el candado del Historial privado es un círculo como el botón de Historial de la barra de navegación
+        versionName = "0.63.64"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

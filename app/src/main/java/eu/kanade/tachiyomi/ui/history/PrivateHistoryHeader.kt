@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -174,11 +173,13 @@ fun PrivateHistoryLockButton(
     val colors = AuroraTheme.colors
     val floatingPalette = rememberFloatingNavPaletteActive() &&
         colors.isDark && !colors.isEInk
-    val shape = RoundedCornerShape(18.dp)
+    // v7.9.69: círculo como el botón de Historial de la barra de
+    // navegación, no rectángulo redondeado.
+    val shape = CircleShape
     Box(
         modifier = modifier
             .padding(end = 16.dp)
-            .size(width = 56.dp, height = 52.dp)
+            .size(52.dp)
             .clip(shape)
             .background(
                 when {
