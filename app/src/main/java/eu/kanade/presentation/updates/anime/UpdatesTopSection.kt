@@ -214,6 +214,21 @@ fun UpdatesTopSection(
             ) {
                 CircularProgressIndicator(color = colors.accent)
             }
+        } else if (state.animeItems.isEmpty() && state.animeError) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(vertical = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(AYMR.strings.aurora_upcoming_anime_error),
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { model.refresh() }) {
+                    Text(text = stringResource(AYMR.strings.aurora_retry))
+                }
+            }
         } else if (state.animeItems.isEmpty()) {
             Text(
                 text = stringResource(AYMR.strings.aurora_no_upcoming_anime),

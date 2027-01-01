@@ -270,6 +270,11 @@ class UiPreferences(
     //  "date": "2026-12-05", "watched": false}}. Local, sin cuenta.
     fun tmdbWatchlist() = preferenceStore.getString("pref_tmdb_watchlist", "")
 
+    // Caché local de los próximos animes de AniList (último resultado bueno
+    // en JSON, con su fecha): el carrusel abre al instante y un fallo de red
+    // no lo deja en blanco.
+    fun upcomingAnimeCache() = preferenceStore.getString("pref_upcoming_anime_cache", "")
+
     companion object {
         const val DEFAULT_APP_UI_FONT_ID = ""
         const val DEFAULT_COVER_TITLE_FONT_ID = ""

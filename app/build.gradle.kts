@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 273
+        versionCode = 274
 
-        // v7.9.61: nuevo modo de barra «Flotante» — cápsula flotante minimalista 270x56 con píldora activa deslizante y botón de Historial separado, según spec del usuario; tercer modo junto a Clásica/Aurora, mismas pestañas y navegación
-        versionName = "0.63.56"
+        // v7.9.62: carrusel «Próximos animes» arreglado — pedía a AniList con cliente pelado sin encabezados (403 de Cloudflare) y tragaba el fallo como «sin estrenos»; ahora pide como el resto de la app, por temporada actual+siguiente, con caché del último resultado bueno y error claro con reintento
+        versionName = "0.63.57"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

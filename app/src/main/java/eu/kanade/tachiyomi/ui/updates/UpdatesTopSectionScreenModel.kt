@@ -128,20 +128,56 @@ class UpdatesTopSectionScreenModel(
     }
 
     fun refresh() {
-        screenModelScope.launch { loadUpcomingAnime() }
+        screenModelScope.launch { loadUpcomingAnime(force = true) }
         screenModelScope.launch { loadTmdb() }
     }
 
-    /** v7.9.4: estrenos nuevos del mes (todo AniList, sin filtrar por biblioteca). */
-    private suspend fun loadUpcomingAnime() {
-        _state.update { it.copy(animeLoading = true) }
-        val items = try {
-            repository.fetchMonthlyPremieres()
-        } catch (e: Exception) {
-            logcat(LogPriority.WARN, e) { "UpdatesTopSection: AniList premieres failed" }
-            emptyList()
+    /**
+     * v7.9.62: estrenos de la temporada actual y la siguiente en AniList.
+     * Primero se pinta la caché local (último resultado bueno); si es
+     * reciente (<12 h) no se pide red salvo refresco manual. Si la petición
+     * falla, se conserva lo que haya y se marca error solo si no hay nada
+     * que mostrar, en vez de decir «sin estrenos».
+     */
+    private suspend fun loadUpcomingAnime(force: Boolean = false) {
+        val cached = UpcomingReleasesRepository
+            .parseCached(uiPreferences.upcomingAnimeCache().get())
+        if (cached != null) {
+            _state.update {
+                it.copy(animeItems = cached.second, animeLoading = false)
+            }
+            val fresh = System.currentTimeMillis() - cached.first < ANIME_CACHE_TTL_MS
+            if (fresh && !force) return
+        } else {
+            _state.update { it.copy(animeLoading = true) }
         }
-        _state.update { it.copy(animeItems = items, animeLoading = false) }
+        repository.fetchSeasonPremieres()
+            .onSuccess { items ->
+                if (items.isNotEmpty()) {
+                    uiPreferences.upcomingAnimeCache().set(
+                        UpcomingReleasesRepository.serializeItems(
+                            items,
+                            System.currentTimeMillis(),
+                        ),
+                    )
+                }
+                _state.update { current ->
+                    current.copy(
+                        animeItems = items.ifEmpty { current.animeItems },
+                        animeLoading = false,
+                        animeError = false,
+                    )
+                }
+            }
+            .onFailure { e ->
+                logcat(LogPriority.WARN, e) { "UpdatesTopSection: AniList premieres failed" }
+                _state.update {
+                    it.copy(
+                        animeLoading = false,
+                        animeError = it.animeItems.isEmpty(),
+                    )
+                }
+            }
     }
 
     private suspend fun loadTmdb() {
@@ -309,6 +345,7 @@ class UpdatesTopSectionScreenModel(
         val dayEntries: Map<LocalDate, List<DayEntry>> = emptyMap(),
         val animeItems: List<AiringAnimeItem> = emptyList(),
         val animeLoading: Boolean = true,
+        val animeError: Boolean = false,
         val movies: List<TmdbUpcomingItem> = emptyList(),
         val series: List<TmdbUpcomingItem> = emptyList(),
         val tmdbLoading: Boolean = false,
@@ -319,6 +356,8 @@ class UpdatesTopSectionScreenModel(
     )
 
     companion object {
+        private const val ANIME_CACHE_TTL_MS = 12 * 60 * 60 * 1000L
+
         fun parseCustomDates(json: String): Map<String, CustomDateEntry> {
             if (json.isBlank()) return emptyMap()
             return try {
