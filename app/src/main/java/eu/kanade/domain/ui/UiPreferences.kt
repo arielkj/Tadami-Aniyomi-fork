@@ -275,6 +275,18 @@ class UiPreferences(
     // no lo deja en blanco.
     fun upcomingAnimeCache() = preferenceStore.getString("pref_upcoming_anime_cache", "")
 
+    // Historial privado: extensiones cuyo historial solo se ve en la
+    // pestaña Privado del Historial (ids de fuente como texto).
+    fun privateHistoryAnimeSources() = preferenceStore.getStringSet(
+        "pref_private_history_anime_sources",
+        emptySet(),
+    )
+
+    fun privateHistoryMangaSources() = preferenceStore.getStringSet(
+        "pref_private_history_manga_sources",
+        emptySet(),
+    )
+
     companion object {
         const val DEFAULT_APP_UI_FONT_ID = ""
         const val DEFAULT_COVER_TITLE_FONT_ID = ""

@@ -2085,6 +2085,12 @@
     <string name="aurora_show_original">Show original</string>
     <string name="aurora_translating">Translating…</string>
     <string name="aurora_translate_failed">Could not translate the synopsis</string>
+    <string name="aurora_history_normal">Normal</string>
+    <string name="aurora_history_private">Private</string>
+    <string name="aurora_private_history_sources">Private extensions</string>
+    <string name="aurora_private_history_hint">Only history from the extensions you mark shows here.</string>
+    <string name="aurora_private_history_no_sources">No extensions installed</string>
+    <string name="aurora_done">Done</string>
     <string name="aurora_retry">Retry</string>
     <string name="aurora_no_upcoming_tmdb">No upcoming releases</string>
     <string name="aurora_episode_short">Ep. %d</string>

@@ -6,7 +6,12 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.core.screen.Screen
@@ -22,6 +27,7 @@ import eu.kanade.presentation.history.manga.MangaHistoryScreen
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialog
 import eu.kanade.tachiyomi.ui.browse.manga.migration.search.MigrateMangaDialogScreenModel
 import eu.kanade.tachiyomi.ui.category.CategoriesTab
+import eu.kanade.tachiyomi.ui.history.PrivateHistoryHeader
 import eu.kanade.tachiyomi.ui.entries.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -68,15 +74,26 @@ fun Screen.mangaHistoryTab(
         titleRes = AYMR.strings.label_history,
         searchEnabled = true,
         content = { contentPadding, _ ->
-            MangaHistoryScreen(
-                state = state,
-                searchQuery = searchQuery,
-                snackbarHostState = snackbarHostState,
-                onClickCover = { navigator.push(MangaScreen(it)) },
-                onClickResume = screenModel::getNextChapterForManga,
-                onDialogChange = screenModel::setDialog,
-                onClickFavorite = screenModel::addFavorite,
-            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                PrivateHistoryHeader(
+                    privateMode = state.privateMode,
+                    onPrivateModeChange = screenModel::setPrivateMode,
+                    sources = remember { screenModel.privateHistorySources() },
+                    privateSourceIds = state.privateSourceIds,
+                    onToggleSource = screenModel::setPrivateSource,
+                )
+                Box(modifier = Modifier.weight(1f)) {
+                    MangaHistoryScreen(
+                        state = state,
+                        searchQuery = searchQuery,
+                        snackbarHostState = snackbarHostState,
+                        onClickCover = { navigator.push(MangaScreen(it)) },
+                        onClickResume = screenModel::getNextChapterForManga,
+                        onDialogChange = screenModel::setDialog,
+                        onClickFavorite = screenModel::addFavorite,
+                    )
+                }
+            }
 
             val onDismissRequest = { screenModel.setDialog(null) }
             when (val dialog = state.dialog) {

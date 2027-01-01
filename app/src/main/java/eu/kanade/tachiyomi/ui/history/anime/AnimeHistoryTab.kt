@@ -6,7 +6,12 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.core.screen.Screen
@@ -23,6 +28,7 @@ import eu.kanade.tachiyomi.ui.browse.anime.migration.anime.season.MigrateSeasonS
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeDialog
 import eu.kanade.tachiyomi.ui.browse.anime.migration.search.MigrateAnimeDialogScreenModel
 import eu.kanade.tachiyomi.ui.category.CategoriesTab
+import eu.kanade.tachiyomi.ui.history.PrivateHistoryHeader
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
@@ -71,15 +77,26 @@ fun Screen.animeHistoryTab(
         titleRes = AYMR.strings.label_anime_history,
         searchEnabled = true,
         content = { contentPadding, _ ->
-            AnimeHistoryScreen(
-                state = state,
-                searchQuery = searchQuery,
-                snackbarHostState = snackbarHostState,
-                onClickCover = { navigator.push(AnimeScreen(it)) },
-                onClickResume = screenModel::getNextEpisodeForAnime,
-                onDialogChange = screenModel::setDialog,
-                onClickFavorite = screenModel::addFavorite,
-            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                PrivateHistoryHeader(
+                    privateMode = state.privateMode,
+                    onPrivateModeChange = screenModel::setPrivateMode,
+                    sources = remember { screenModel.privateHistorySources() },
+                    privateSourceIds = state.privateSourceIds,
+                    onToggleSource = screenModel::setPrivateSource,
+                )
+                Box(modifier = Modifier.weight(1f)) {
+                    AnimeHistoryScreen(
+                        state = state,
+                        searchQuery = searchQuery,
+                        snackbarHostState = snackbarHostState,
+                        onClickCover = { navigator.push(AnimeScreen(it)) },
+                        onClickResume = screenModel::getNextEpisodeForAnime,
+                        onDialogChange = screenModel::setDialog,
+                        onClickFavorite = screenModel::addFavorite,
+                    )
+                }
+            }
 
             val onDismissRequest = { screenModel.setDialog(null) }
             when (val dialog = state.dialog) {

@@ -18,10 +18,10 @@ android {
 
     defaultConfig {
         applicationId = "com.tadami.aurora"
-        versionCode = 277
+        versionCode = 278
 
-        // v7.9.65: botón «Traducir sinopsis» en la ficha de próximos animes — AniList trae la sinopsis en inglés; se traduce al idioma de la app con el traductor que la app ya usa en las fichas, sin clave, y se puede volver al original
-        versionName = "0.63.60"
+        // v7.9.66: historial privado (Normal | Privado en Historial anime y manga; las extensiones marcadas solo se ven en Privado) y paleta Flotante también en la cápsula segmentada Anime/Manga de todo lado
+        versionName = "0.63.61"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")

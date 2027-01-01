@@ -6,6 +6,8 @@ import cafe.adriel.voyager.core.model.ScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.entries.anime.interactor.UpdateAnime
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.tachiyomi.ui.history.PrivateHistorySource
 import eu.kanade.domain.track.anime.interactor.AddAnimeTracks
 import eu.kanade.presentation.history.anime.AnimeHistoryUiModel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
@@ -63,6 +65,7 @@ class AnimeHistoryScreenModel(
     private val updateAnime: UpdateAnime = Injekt.get(),
     val snackbarHostState: SnackbarHostState = SnackbarHostState(),
     private val sourceManager: AnimeSourceManager = Injekt.get(),
+    private val uiPreferences: UiPreferences = Injekt.get(),
 ) : ScreenModel {
 
     private val _events: Channel<Event> = Channel(Channel.UNLIMITED)
@@ -74,6 +77,10 @@ class AnimeHistoryScreenModel(
     private val searchQueryState = MutableStateFlow<String?>(null)
     private val dialogState = MutableStateFlow<Dialog?>(null)
 
+    // v7.9.66: historial privado. En modo privado solo se ve el historial
+    // de las extensiones marcadas; en normal esas extensiones no aparecen.
+    private val privateModeState = MutableStateFlow(false)
+
     val state: StateFlow<State> = combine(
         _query.flatMapLatest { query ->
             getHistory.subscribe(query ?: "")
@@ -82,18 +89,43 @@ class AnimeHistoryScreenModel(
                     logcat(LogPriority.ERROR, error)
                     _events.send(Event.InternalError)
                 }
-                .map { it.toAnimeHistoryUiModels() }
-                .flowOn(Dispatchers.IO)
         },
         dialogState,
         searchQueryState,
-    ) { list, dialog, searchQuery ->
+        privateModeState,
+        uiPreferences.privateHistoryAnimeSources().changes(),
+    ) { history, dialog, searchQuery, privateMode, privateSourceIds ->
+        val privateIds = privateSourceIds.mapNotNull { it.toLongOrNull() }.toSet()
+        val visible = history.filter { item ->
+            (item.coverData.sourceId in privateIds) == privateMode
+        }
         State(
             searchQuery = searchQuery,
-            list = list,
+            list = visible.toAnimeHistoryUiModels(),
             dialog = dialog,
+            privateMode = privateMode,
+            privateSourceIds = privateIds,
         )
-    }.stateIn(screenModelScope, SharingStarted.WhileSubscribed(5000), State())
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(screenModelScope, SharingStarted.WhileSubscribed(5000), State())
+
+    fun setPrivateMode(enabled: Boolean) {
+        privateModeState.value = enabled
+    }
+
+    fun setPrivateSource(sourceId: Long, enabled: Boolean) {
+        val pref = uiPreferences.privateHistoryAnimeSources()
+        val current = pref.get().toMutableSet()
+        if (enabled) current.add(sourceId.toString()) else current.remove(sourceId.toString())
+        pref.set(current)
+    }
+
+    fun privateHistorySources(): List<PrivateHistorySource> {
+        return sourceManager.getOnlineSources()
+            .map { PrivateHistorySource(it.id, it.name, it.lang) }
+            .sortedBy { it.name.lowercase() }
+    }
 
     fun search(query: String?) {
         screenModelScope.launchIO {
@@ -254,6 +286,8 @@ class AnimeHistoryScreenModel(
         val searchQuery: String? = null,
         val list: List<AnimeHistoryUiModel>? = null,
         val dialog: Dialog? = null,
+        val privateMode: Boolean = false,
+        val privateSourceIds: Set<Long> = emptySet(),
     )
 
     sealed interface Dialog {

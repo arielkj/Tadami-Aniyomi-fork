@@ -110,6 +110,8 @@ import eu.kanade.presentation.more.settings.auroraCardStyle
 import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.presentation.theme.AuroraColors
 import eu.kanade.presentation.theme.AuroraTheme
+import eu.kanade.presentation.theme.FloatingNavPalette
+import eu.kanade.presentation.theme.rememberFloatingNavPaletteActive
 import eu.kanade.presentation.theme.aurora.adaptive.auroraCenteredMaxWidth
 import eu.kanade.presentation.theme.aurora.adaptive.rememberAuroraAdaptiveSpec
 import eu.kanade.presentation.tutorial.coachAnchor
@@ -700,12 +702,22 @@ internal fun AuroraTabRow(
     }
 
     val menuBorderBrush = remember(colors) { auroraMenuRimLightBrush(colors) }
-    val tabContainerColor = resolveAuroraTabContainerColor(colors)
+    // v7.9.66: con el modo Flotante activo, la cápsula segmentada
+    // (Anime/Manga en Actualizaciones, Historial, Explorar...) lleva la
+    // misma paleta que la cápsula inferior: contenedor negro con borde,
+    // elegido en píldora blanca. Solo colores, mismo diseño.
+    val floatingPalette = rememberFloatingNavPaletteActive() &&
+        colors.isDark && !colors.isEInk
+    val tabContainerColor = if (floatingPalette) {
+        FloatingNavPalette.Background
+    } else {
+        resolveAuroraTabContainerColor(colors)
+    }
     val isLightTheme = !colors.isDark && !colors.isEInk
     val showBorderFinal = showBorder && (colors.isDark || colors.isEInk)
     val tabShape = CircleShape
 
-    val selectedTabBrush = remember(colors.accent) {
+    val defaultSelectedTabBrush = remember(colors.accent) {
         Brush.verticalGradient(
             colors = listOf(
                 if (colors.isDark) {
@@ -721,7 +733,20 @@ internal fun AuroraTabRow(
             ),
         )
     }
-    val selectedTabBorderColor = remember(colors) { resolveAuroraTabSelectionBorderColor(colors) }
+    val selectedTabBrush = if (floatingPalette) {
+        Brush.verticalGradient(
+            colors = listOf(FloatingNavPalette.Pill, FloatingNavPalette.Pill),
+        )
+    } else {
+        defaultSelectedTabBrush
+    }
+    val defaultSelectedTabBorderColor =
+        remember(colors) { resolveAuroraTabSelectionBorderColor(colors) }
+    val selectedTabBorderColor = if (floatingPalette) {
+        FloatingNavPalette.Pill
+    } else {
+        defaultSelectedTabBorderColor
+    }
 
     val activeWidth = tabWidths[selectedIndex] ?: 0f
     val activeHeight = tabHeights[selectedIndex] ?: 0f
@@ -881,6 +906,12 @@ internal fun AuroraTabRow(
                             },
                             shape = tabShape,
                         )
+                } else if (floatingPalette) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = FloatingNavPalette.Border,
+                        shape = tabShape,
+                    )
                 } else if (colors.isDark && !colors.isEInk) {
                     Modifier
                         .auroraCardStyle(
@@ -1013,6 +1044,8 @@ internal fun AuroraTab(
 ) {
     val colors = AuroraTheme.colors
     val appHaptics = LocalAppHaptics.current
+    val floatingPalette = rememberFloatingNavPaletteActive() &&
+        colors.isDark && !colors.isEInk
     val tabShape = CircleShape
     val maxTabTextWidth = if (!fillAvailableWidth) {
         (LocalConfiguration.current.screenWidthDp.dp - 72.dp).coerceAtMost(220.dp)
@@ -1049,12 +1082,12 @@ internal fun AuroraTab(
                 } else {
                     Modifier.widthIn(max = maxTabTextWidth)
                 },
-                color = if (isSelected) {
-                    colors.textPrimary
-                } else if (colors.isDark) {
-                    colors.textPrimary.copy(alpha = 0.65f)
-                } else {
-                    colors.textSecondary
+                color = when {
+                    floatingPalette && isSelected -> FloatingNavPalette.Ink
+                    floatingPalette -> FloatingNavPalette.IconGray
+                    isSelected -> colors.textPrimary
+                    colors.isDark -> colors.textPrimary.copy(alpha = 0.65f)
+                    else -> colors.textSecondary
                 },
                 style = resolveAuroraTabTextStyle(
                     baseStyle = MaterialTheme.typography.bodyLarge,

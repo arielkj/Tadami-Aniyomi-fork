@@ -6,6 +6,8 @@ import cafe.adriel.voyager.core.model.ScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.entries.manga.interactor.UpdateManga
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.tachiyomi.ui.history.PrivateHistorySource
 import eu.kanade.domain.track.manga.interactor.AddMangaTracks
 import eu.kanade.presentation.history.manga.MangaHistoryUiModel
 import eu.kanade.tachiyomi.util.lang.toLocalDate
@@ -63,6 +65,7 @@ class MangaHistoryScreenModel(
     private val updateManga: UpdateManga = Injekt.get(),
     val snackbarHostState: SnackbarHostState = SnackbarHostState(),
     private val sourceManager: MangaSourceManager = Injekt.get(),
+    private val uiPreferences: UiPreferences = Injekt.get(),
 ) : ScreenModel {
 
     private val _events: Channel<Event> = Channel(Channel.UNLIMITED)
@@ -74,6 +77,10 @@ class MangaHistoryScreenModel(
     private val searchQueryState = MutableStateFlow<String?>(null)
     private val dialogState = MutableStateFlow<Dialog?>(null)
 
+    // v7.9.66: historial privado. En modo privado solo se ve el historial
+    // de las extensiones marcadas; en normal esas extensiones no aparecen.
+    private val privateModeState = MutableStateFlow(false)
+
     val state: StateFlow<State> = combine(
         _query.flatMapLatest { query ->
             getHistory.subscribe(query ?: "")
@@ -82,18 +89,43 @@ class MangaHistoryScreenModel(
                     logcat(LogPriority.ERROR, error)
                     _events.send(Event.InternalError)
                 }
-                .map { it.toHistoryUiModels() }
-                .flowOn(Dispatchers.IO)
         },
         dialogState,
         searchQueryState,
-    ) { list, dialog, searchQuery ->
+        privateModeState,
+        uiPreferences.privateHistoryMangaSources().changes(),
+    ) { history, dialog, searchQuery, privateMode, privateSourceIds ->
+        val privateIds = privateSourceIds.mapNotNull { it.toLongOrNull() }.toSet()
+        val visible = history.filter { item ->
+            (item.coverData.sourceId in privateIds) == privateMode
+        }
         State(
             searchQuery = searchQuery,
-            list = list,
+            list = visible.toHistoryUiModels(),
             dialog = dialog,
+            privateMode = privateMode,
+            privateSourceIds = privateIds,
         )
-    }.stateIn(screenModelScope, SharingStarted.WhileSubscribed(5000), State())
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(screenModelScope, SharingStarted.WhileSubscribed(5000), State())
+
+    fun setPrivateMode(enabled: Boolean) {
+        privateModeState.value = enabled
+    }
+
+    fun setPrivateSource(sourceId: Long, enabled: Boolean) {
+        val pref = uiPreferences.privateHistoryMangaSources()
+        val current = pref.get().toMutableSet()
+        if (enabled) current.add(sourceId.toString()) else current.remove(sourceId.toString())
+        pref.set(current)
+    }
+
+    fun privateHistorySources(): List<PrivateHistorySource> {
+        return sourceManager.getOnlineSources()
+            .map { PrivateHistorySource(it.id, it.name, it.lang) }
+            .sortedBy { it.name.lowercase() }
+    }
 
     fun search(query: String?) {
         screenModelScope.launchIO {
@@ -259,6 +291,8 @@ class MangaHistoryScreenModel(
         val searchQuery: String? = null,
         val list: List<MangaHistoryUiModel>? = null,
         val dialog: Dialog? = null,
+        val privateMode: Boolean = false,
+        val privateSourceIds: Set<Long> = emptySet(),
     )
 
     sealed interface Dialog {
